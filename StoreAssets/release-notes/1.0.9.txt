@@ -1,0 +1,20 @@
+<ko-KR>
+• 영어 · 중국어 · 일본어 지원: 첫 화면에서 언어를 고를 수 있어요
+• 처음 실행하면 휴대폰 언어 설정에 맞춰 시작해요
+• 홈 화면의 앱 이름도 휴대폰 언어에 맞게 표시돼요
+</ko-KR>
+<en-US>
+• Now available in English, Chinese and Japanese: choose your language on the start screen
+• The game starts in your phone's language the first time you open it
+• The app name on your home screen now follows your phone's language
+</en-US>
+<zh-CN>
+• 新增英语、中文、日语：可在开始画面选择语言
+• 首次启动时自动使用手机的语言设置
+• 主屏幕上的应用名称也会跟随手机语言显示
+</zh-CN>
+<ja-JP>
+• 英語・中国語・日本語に対応：スタート画面で言語を選べます
+• 初回起動時はスマートフォンの言語設定に合わせて始まります
+• ホーム画面のアプリ名もスマートフォンの言語に合わせて表示されます
+</ja-JP>

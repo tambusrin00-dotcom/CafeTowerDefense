@@ -1,3 +1,6 @@
+[App name]
+Cafe Tower Defense
+
 [Short description]
 Build a maze of drinks, stop the bugs and save your desserts in a cozy cafe TD!
 
@@ -9,28 +12,32 @@ Place drinks on the floor to block their way, blend and craft powerful menus, an
 Bugs have to walk around every drink you place. Where you put drinks and empty cups can make their path many times longer. You can never block the path completely, so plan the longest, twistiest route you can.
 
 ■ Five drinks per round, keep only one
-Each round you place five random drinks and keep just one. The rest become empty cups that act as walls. Choosing which drink to keep is the key to winning.
+Each round you place five random drinks and keep just one. The rest become empty cups that act as walls. Choosing which drink to keep is the key to winning. You can also pass a round to permanently raise every drink's attack by 1%.
 
 ■ 6 drinks, 5 grades
 Strawberry · Ice · Matcha · Lemon · Blueberry · Milk
-Light → Regular → Strong → Premium → Masterpiece
+Weak → Regular → Strong → Special → Premium
 Each drink has its own power: splash damage, slow, damage over time, multi-target, bonus damage against flies or critical hits. Higher grades come in bigger cups with whipped cream and cherries, so you can tell them apart at a glance.
 
 ■ Blending and signature recipes
 • 2 matching drinks → blend up one grade
 • 4 matching drinks → double blend up two grades
-• Collect the right ingredients to craft 13 signature menus
-  Iced Frappe, Hot Choco Bomb, Espresso Shot, Sparkling Lemonade, Red Velvet Cake, Macaron Cannon, Affogato, Signature Parfait, Rainbow Cake…
+• Collect the right ingredients to craft 16 signature menus
+  Iced Frappé, Hot Cocoa Bomb, Espresso Shot, Lemon Iced Tea, Red Velvet Cake, Macaron Cannon, Affogato, Signature Parfait, Rainbow Cake, Aurora Float…
 
-■ Dessert and drink set menus
-Pair a signature dessert with its matching drink to upgrade it into a set menu! Seven sets are waiting, including the Honey Brunch Set, Macaron Party Set and Rainbow Party Set.
+■ Set menus and course menus
+• Pair a signature dessert with its matching drink to unlock 7 set menus
+• Combine 2–3 signature menus on one tray to serve 4 course menus
+  Brunch Course, Tea Time Course, Dessert Course, Signature Full Course
+• A legendary menu, Insta-Vibe Tea, very rarely appears when you place a drink
 
 ■ Endless waves of bugs
 • Ants march along your maze
-• Roaches rush in fast
+• Cockroaches rush in fast
 • Flies ignore the maze and fly straight in
-• The Mouse Boss is incredibly tough
-Waves keep getting stronger, so collect coins and upgrade your menus.
+• The Mouse Captain, a tough boss, shows up every 10 waves
+• The Final Boss, the Mouse King, appears after wave 200
+Bugs get tougher with every wave, so collect coins and upgrade your menus.
 
 ■ Grow your cafe
 • Level up your barista for better drink grades
@@ -38,10 +45,16 @@ Waves keep getting stronger, so collect coins and upgrade your menus.
 • Move each signature menu once
 • Clear unwanted empty cups with coins
 
+■ Hall of Fame
+• Your top 10 records are saved, and you can check the rankings mid-game
+• Share your best record with friends
+• Progress is saved automatically so you can continue any time
+
 ■ Easy controls
 • Pinch to zoom, drag to pan the board
-• Pause and 1x · 2x · 3x speed
+• Pause and 1x · 3x · 6x speed
 • Hide the info panel for a wider view
 • See which ingredients you already have in the recipe book
+• Available in 한국어 · English · 中文 · 日本語
 
-Open your cafe and enjoy a cozy strategy defense game! 🍰
+Open your cafe and enjoy a cozy strategy defense game with an orchestral soundtrack! 🍰
