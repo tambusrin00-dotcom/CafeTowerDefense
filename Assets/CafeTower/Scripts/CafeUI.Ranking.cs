@@ -36,14 +36,15 @@ namespace CafeTowerDefense
 
             var head = Ui.Row(card.transform, 12);
             Ui.Icon(head, Ui.Coin, Theme.Gold, 34);
-            var title = Ui.Txt(head, "명예의 전당", 31, Theme.Gold, true);
+            var title = Ui.Txt(head, HallOfFameText, 31, Theme.Gold, true);
             title.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Tag(head, "TOP 10", Coral, Color.white, 18);
             Ui.Spacer(head);
-            var share = Ui.Button(head, "1등 공유", Theme.BtnTeal, ShareBest, () => app.Records.Items.Count > 0, 19, 48);
-            share.DynLabel = () => Time.unscaledTime < shareCopiedUntil ? "복사됨!" : "1등 공유";
+            string shareText = ShareBestText, copied = CopiedText;
+            var share = Ui.Button(head, shareText, Theme.BtnTeal, ShareBest, () => app.Records.Items.Count > 0, 19, 48);
+            share.DynLabel = () => Time.unscaledTime < shareCopiedUntil ? copied : shareText;
             Ui.LE(share, prefW: 140, minW: 140);
-            var cb = Ui.Button(head, "닫기", Theme.BtnNeutral, () => ShowRanking = false, null, 20, 48);
+            var cb = Ui.Button(head, CloseText, Theme.BtnNeutral, () => ShowRanking = false, null, 20, 48);
             Ui.LE(cb, prefW: 120, minW: 120);
 
             // 지금 판 요약 + 예상 순위
@@ -54,10 +55,12 @@ namespace CafeTowerDefense
                 if (!ShowRanking) return;
                 var r = app.CurrentRun();
                 int rank = app.Records.RankOf(r);
-                string where = rank > 0 ? $"지금 끝나면 {rank}위" : "아직 10위 밖";
-                now.text = $"지금 영업  ·  웨이브 {G.Wave}  ·  총 시간 {RunRecords.FormatTime(r.TotalTime)}  ·  {where}";
+                string where = rank > 0
+                    ? L.T($"지금 끝나면 {rank}위", $"#{rank} if it ended now", $"现在结束则为第{rank}名", $"今終われば{rank}位")
+                    : L.T("아직 10위 밖", "Not in the top 10 yet", "尚未进入前10名", "まだ10位圏外");
+                now.text = L.T("지금 영업", "This game", "本次营业", "今回の営業") + $"  ·  {WaveText(G.Wave)}  ·  {TotalTimeText} {RunRecords.FormatTime(r.TotalTime)}  ·  {where}";
             });
-            Ui.Txt(card.transform, "최종 보스 피해 → 웨이브 → 보스 시간 → 총 시간 → 디저트 → 코인 순 · 이 기기에 저장된 기록", 17, Theme.Hint);
+            Ui.Txt(card.transform, RankOrderText + L.T(" 순 · 이 기기에 저장된 기록", " · Records saved on this device", " · 保存在本设备上的记录", " の順 · この端末に保存された記録"), 17, Theme.Hint);
             Ui.Divider(card.transform);
 
             var heads = Ui.RT("RecordHead", card.transform);

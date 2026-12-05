@@ -108,6 +108,15 @@ namespace CafeTowerDefense
             G.Leaked += OnLeaked;
         }
 
+        /// <summary>UI를 통째로 없앰 (언어를 바꿀 때 새 언어로 다시 만들기 위해)</summary>
+        public void Dispose()
+        {
+            G.Killed -= OnKilled;
+            G.Leaked -= OnLeaked;
+            if (canvas != null) Object.Destroy(canvas.gameObject);
+            if (fxCanvas != null) Object.Destroy(fxCanvas.gameObject);
+        }
+
         // =================================================================== 캔버스
 
         Canvas NewCanvas(Transform parent, string name, int order, bool raycast)
@@ -136,7 +145,7 @@ namespace CafeTowerDefense
             wpLabels = new Text[wps.Length];
             for (int i = 0; i < wps.Length; i++)
             {
-                string label = i == 0 ? "입구" : i == wps.Length - 1 ? "진열대" : i.ToString();
+                string label = i == 0 ? L.T("입구", "In", "入口", "入口") : i == wps.Length - 1 ? L.T("진열대", "Goal", "展柜", "ゴール") : i.ToString();
                 var t = Ui.Txt(ct, label, 20, Color.white, true, TextAnchor.MiddleCenter);
                 t.horizontalOverflow = HorizontalWrapMode.Overflow;
                 t.rectTransform.sizeDelta = new Vector2(120, 60);
@@ -203,16 +212,16 @@ namespace CafeTowerDefense
             // 제목
             var title = Ui.Row(panel, 12);
             Ui.Icon(title, Ui.Cup, Theme.Gold, 34);
-            var tt = Ui.Txt(title, "카페 타워 디펜스", 30, Theme.Gold, true);
+            var tt = Ui.Txt(title, GameTitle, 30, Theme.Gold, true);
             tt.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Shadowed(tt, 0.5f, 2f);
 
             // 상태 칩
             // 높이 절반 (70 → 35). 이름과 숫자를 한 줄에 나란히 놓아 글자 크기는 유지
             var chips = Ui.Row(panel, 8, 35, true);
-            waveValue = Chip(chips, Ui.Bug, Theme.Dim, "웨이브", out _);
-            livesValue = Chip(chips, Ui.Cake, Theme.Red, "디저트", out livesChip);
-            goldValue = Chip(chips, Ui.Coin, Theme.Gold, "코인", out _);
+            waveValue = Chip(chips, Ui.Bug, Theme.Dim, L.T("웨이브", "Wave", "波次", "ウェーブ"), out _);
+            livesValue = Chip(chips, Ui.Cake, Theme.Red, L.T("디저트", "Desserts", "甜点", "デザート"), out livesChip);
+            goldValue = Chip(chips, Ui.Coin, Theme.Gold, L.T("코인", "Coins", "金币", "コイン"), out _);
 
             // 본문 (스크롤)
             bodyScroll = Ui.Scroll(panel, out body, Ui.Pad(0, 0, 2, 8), 12);
@@ -227,8 +236,8 @@ namespace CafeTowerDefense
                 () => G.BaristaLevel < MenuDB.MaxBaristaLevel && G.Coins >= MenuDB.BaristaLevelCost(G.BaristaLevel) && !G.IsOver,
                 26, 78);
             lv.DynLabel = () => G.BaristaLevel < MenuDB.MaxBaristaLevel
-                ? $"바리스타 레벨업  ·  {MenuDB.BaristaLevelCost(G.BaristaLevel)}코인"
-                : "바리스타 최고 레벨";
+                ? L.T("바리스타 레벨업", "Barista Level Up", "咖啡师升级", "バリスタ レベルアップ") + "  ·  " + CoinText(MenuDB.BaristaLevelCost(G.BaristaLevel))
+                : L.T("바리스타 최고 레벨", "Barista Max Level", "咖啡师已满级", "バリスタ 最高レベル");
 
             // 정지·배속: 글자(21)가 들어가는 높이
             var speedRow = Ui.Row(panel, 8, 52, true);
@@ -277,14 +286,14 @@ namespace CafeTowerDefense
             StatusLine(box, Ui.Coin, Theme.Gold, () => $"{G.Coins:N0}");
 
             Ui.Divider(col);
-            Ui.Button(col, "패스\n+1%", Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 17, 62);
+            Ui.Button(col, L.T("패스", "Pass", "跳过", "パス") + "\n+1%", Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 17, 62);
             // 바리스타 레벨업: 좁은 열에 맞게 두 줄(이름 / 비용)로 표시
             var lv = Ui.Button(col, "", Theme.BtnGold, () => G.UpgradeBarista(),
                 () => G.BaristaLevel < MenuDB.MaxBaristaLevel && G.Coins >= MenuDB.BaristaLevelCost(G.BaristaLevel) && !G.IsOver,
                 17, 62);
             lv.DynLabel = () => G.BaristaLevel < MenuDB.MaxBaristaLevel
-                ? $"레벨업\n{MenuDB.BaristaLevelCost(G.BaristaLevel)}코인"
-                : "최고\n레벨";
+                ? L.T("레벨업", "Level Up", "升级", "レベルUP") + "\n" + CoinText(MenuDB.BaristaLevelCost(G.BaristaLevel))
+                : L.T("최고\n레벨", "Max\nLevel", "已\n满级", "最高\nレベル");
             foreach (var a in new[] { Act.Pause, Act.Speed1, Act.Speed2, Act.Speed3 }) ActButton(col, a, true, 46, 19);
             Ui.Divider(col);
             foreach (var a in new[] { Act.ZoomIn, Act.ZoomFit, Act.ZoomOut }) ActButton(col, a, true, 46, 19);
@@ -306,6 +315,23 @@ namespace CafeTowerDefense
 
         bool NewGameArmed => Time.unscaledTime < newGameArmedUntil;
 
+        // ------------------------------------------------------------------ 자주 쓰는 문구
+
+        static string GameTitle => L.T("카페 타워 디펜스", "Cafe Tower Defense", "咖啡塔防", "カフェタワーディフェンス");
+        static string CloseText => L.T("닫기", "Close", "关闭", "閉じる");
+        static string CoinText(int n) => L.T($"{n}코인", $"{n} coins", $"{n}金币", $"{n}コイン");
+        static string Sec(string v) => L.T($"{v}초", $"{v}s", $"{v}秒", $"{v}秒");
+        static string WaveText(int w) => L.T($"웨이브 {w}", $"Wave {w}", $"第{w}波", $"ウェーブ {w}");
+        static string MadeOfText => L.T("구성", "Made of", "组成", "構成");
+        static string AttackText => L.T("공격력", "Attack", "攻击力", "攻撃力");
+        static string RangeText => L.T("사거리", "Range", "射程", "射程");
+        static string IntervalText => L.T("공격 간격", "Interval", "攻击间隔", "攻撃間隔");
+        static string CritText => L.T("치명타", "Critical", "暴击", "クリティカル");
+        static string BossDamageText => L.T("보스 피해", "Boss Dmg", "BOSS伤害", "ボスダメージ");
+        static string BossTimeText => L.T("보스 시간", "Boss Time", "BOSS用时", "ボス時間");
+        static string TotalTimeText => L.T("총 시간", "Total Time", "总用时", "総時間");
+        static string RankText(int r) => L.T($"{r}위", $"#{r}", $"第{r}名", $"{r}位");
+
         /// <summary>공통 행동 버튼. compact = 간략 버튼 열용 짧은 라벨.</summary>
         ButtonFx ActButton(Transform parent, Act a, bool compact, float height, int font)
         {
@@ -318,31 +344,40 @@ namespace CafeTowerDefense
                 case Act.Speed3:
                 {
                     int sp = a == Act.Pause ? 0 : CafeApp.SpeedLevels[a - Act.Speed1];
-                    b = Ui.Button(parent, sp == 0 ? "정지" : $"{sp}x", Theme.BtnNeutral, () => app.SetSpeed(sp), null, font, height);
+                    b = Ui.Button(parent, sp == 0 ? L.T("정지", "Pause", "暂停", "停止") : $"{sp}x", Theme.BtnNeutral, () => app.SetSpeed(sp), null, font, height);
                     b.DynColor = () => app.Speed == sp ? (sp == 0 ? Theme.BtnRed : Theme.BtnBlue) : Theme.BtnNeutral;
                     break;
                 }
                 case Act.Recipes:
-                    b = Ui.Button(parent, "레시피", Theme.BtnPurple, () =>
+                {
+                    string recipes = L.T("레시피", "Recipes", "配方", "レシピ");
+                    b = Ui.Button(parent, recipes, Theme.BtnPurple, () =>
                     {
                         ShowRecipes = !ShowRecipes;
                         if (ShowRecipes) ShowRanking = false;
                     }, null, font, height);
+                    string close = CloseText, closeLong = L.T("레시피 닫기", "Close", "关闭配方", "レシピを閉じる");
+                    string open = L.T("레시피 보기", "Recipes", "查看配方", "レシピを見る");
                     b.DynLabel = compact
-                        ? (System.Func<string>)(() => ShowRecipes ? "닫기" : "레시피")
-                        : () => ShowRecipes ? "레시피 닫기" : "레시피 보기";
+                        ? (System.Func<string>)(() => ShowRecipes ? close : recipes)
+                        : () => ShowRecipes ? closeLong : open;
                     break;
+                }
                 case Act.ZoomIn:
-                    b = Ui.Button(parent, compact ? "+" : "+ 확대", Theme.BtnNeutral, app.ZoomIn, () => app.CanZoomIn, font, height);
+                    b = Ui.Button(parent, compact ? "+" : L.T("+ 확대", "+ Zoom", "+ 放大", "+ 拡大"), Theme.BtnNeutral, app.ZoomIn, () => app.CanZoomIn, font, height);
                     break;
                 case Act.ZoomFit:
-                    b = Ui.Button(parent, compact ? "전체" : "전체 보기", Theme.BtnNeutral, app.ZoomFit, () => !app.AtFit, font, height);
+                    b = Ui.Button(parent, compact ? L.T("전체", "Fit", "全部", "全体") : L.T("전체 보기", "Fit All", "全部显示", "全体表示"), Theme.BtnNeutral, app.ZoomFit, () => !app.AtFit, font, height);
                     break;
                 case Act.ZoomOut:
-                    b = Ui.Button(parent, compact ? "-" : "- 축소", Theme.BtnNeutral, app.ZoomOut, () => app.CanZoomOut, font, height);
+                    b = Ui.Button(parent, compact ? "-" : L.T("- 축소", "- Zoom", "- 缩小", "- 縮小"), Theme.BtnNeutral, app.ZoomOut, () => app.CanZoomOut, font, height);
                     break;
                 case Act.NewGame:
-                    b = Ui.Button(parent, "새 영업", Theme.BtnNeutral, () =>
+                {
+                    string newGame = L.T("새 영업", "New Game", "重新营业", "新規営業");
+                    string again = L.T("한 번 더", "Again", "再按一次", "もう一度");
+                    string againLong = L.T("한 번 더 누르면 시작", "Tap again to start", "再按一次开始", "もう一度押すと開始");
+                    b = Ui.Button(parent, newGame, Theme.BtnNeutral, () =>
                     {
                         if (NewGameArmed)
                         {
@@ -352,27 +387,36 @@ namespace CafeTowerDefense
                         else newGameArmedUntil = Time.unscaledTime + 3f;
                     }, null, font, height);
                     b.DynLabel = compact
-                        ? (System.Func<string>)(() => NewGameArmed ? "한 번 더" : "새 영업")
-                        : () => NewGameArmed ? "한 번 더 누르면 시작" : "새 영업";
+                        ? (System.Func<string>)(() => NewGameArmed ? again : newGame)
+                        : () => NewGameArmed ? againLong : newGame;
                     b.DynColor = () => NewGameArmed ? Theme.BtnRed : Theme.BtnNeutral;
                     break;
+                }
                 case Act.Ranking:
-                    b = Ui.Button(parent, "랭킹", Theme.BtnGold, () =>
+                {
+                    string ranking = L.T("랭킹", "Ranking", "排行", "ランキング"), close = CloseText;
+                    b = Ui.Button(parent, ranking, Theme.BtnGold, () =>
                     {
                         ShowRanking = !ShowRanking;
                         if (ShowRanking) ShowRecipes = false;
                     }, null, font, height);
-                    b.DynLabel = () => ShowRanking ? "닫기" : "랭킹";
+                    b.DynLabel = () => ShowRanking ? close : ranking;
                     break;
+                }
                 case Act.Music:
-                    b = Ui.Button(parent, "음악", Theme.BtnNeutral, () => app.Music.Toggle(), null, font, height);
+                {
+                    string music = L.T("음악", "Music", "音乐", "音楽");
+                    string offShort = L.T("음악끔", "Muted", "静音", "消音");
+                    string on = L.T("음악 켬", "Music On", "音乐开", "音楽 ON"), off = L.T("음악 끔", "Music Off", "音乐关", "音楽 OFF");
+                    b = Ui.Button(parent, music, Theme.BtnNeutral, () => app.Music.Toggle(), null, font, height);
                     b.DynLabel = compact
-                        ? (System.Func<string>)(() => app.Music.On ? "음악" : "음악끔")
-                        : () => app.Music.On ? "음악 켬" : "음악 끔";
+                        ? (System.Func<string>)(() => app.Music.On ? music : offShort)
+                        : () => app.Music.On ? on : off;
                     b.DynColor = () => app.Music.On ? Theme.BtnPurple : Theme.BtnNeutral;
                     break;
+                }
                 default: // TogglePanel
-                    b = Ui.Button(parent, compact ? "◀ 패널" : "▶", Theme.BtnTeal, TogglePanel, null, font, height);
+                    b = Ui.Button(parent, compact ? L.T("◀ 패널", "◀ Panel", "◀ 面板", "◀ パネル") : "▶", Theme.BtnTeal, TogglePanel, null, font, height);
                     break;
             }
             return b;
@@ -425,7 +469,11 @@ namespace CafeTowerDefense
             QualityCard();
             if (!G.Selected.HasValue)
             {
-                var hint = Ui.Txt(body, "음료나 빈 컵을 눌러 자세한 정보를 확인하세요.\n휠·두 손가락 확대/축소  ·  드래그 이동  ·  Tab 패널 숨기기\nESC·우클릭 선택 해제  ·  Space 일시정지  ·  1~3 배속  ·  R 레시피",
+                var hint = Ui.Txt(body, L.T(
+                        "음료나 빈 컵을 눌러 자세한 정보를 확인하세요.\n휠·두 손가락 확대/축소  ·  드래그 이동  ·  Tab 패널 숨기기\nESC·우클릭 선택 해제  ·  Space 일시정지  ·  1~3 배속  ·  R 레시피",
+                        "Tap a drink or empty cup for details.\nWheel/pinch to zoom  ·  Drag to pan  ·  Tab hides panel\nESC/right-click deselect  ·  Space pause  ·  1-3 speed  ·  R recipes",
+                        "点击饮品或空杯查看详细信息。\n滚轮·双指缩放  ·  拖动移动  ·  Tab 隐藏面板\nESC·右键取消选择  ·  Space 暂停  ·  1~3 倍速  ·  R 配方",
+                        "ドリンクや空きカップをタップすると詳細が見られます。\nホイール・ピンチで拡大/縮小  ·  ドラッグで移動  ·  Tab パネルを隠す\nESC・右クリック 選択解除  ·  Space 一時停止  ·  1~3 倍速  ·  R レシピ"),
                     17, Theme.Hint, false, TextAnchor.UpperCenter);
                 hint.lineSpacing = 1.3f;
             }
@@ -439,8 +487,9 @@ namespace CafeTowerDefense
 
             if (G.CellTypeAt(sel) == CellType.EmptyCup)
             {
-                Header(card, Ui.Cup, MenuInfo.Argb(0xFFD9C7B0), "빈 컵", Theme.Text, "장애물 · 벌레의 길을 막아요");
-                Ui.Button(card, $"빈 컵 치우기  ·  {Cafe.CupClearCost}코인", Theme.BtnNeutral, () => G.ClearCup(sel),
+                Header(card, Ui.Cup, MenuInfo.Argb(0xFFD9C7B0), L.T("빈 컵", "Empty Cup", "空杯", "空きカップ"), Theme.Text,
+                    L.T("장애물 · 벌레의 길을 막아요", "Obstacle · Blocks the pests' path", "障碍物 · 挡住虫子的路", "障害物 · 虫の通り道をふさぎます"));
+                Ui.Button(card, L.T("빈 컵 치우기", "Clear Cup", "清理空杯", "カップを片付ける") + "  ·  " + CoinText(Cafe.CupClearCost), Theme.BtnNeutral, () => G.ClearCup(sel),
                     () => G.IsBuildState && G.Coins >= Cafe.CupClearCost);
                 return;
             }
@@ -454,9 +503,9 @@ namespace CafeTowerDefense
             {
                 int tier = MenuDB.TierOf(t.Signature.Value);
                 sub = tier == MenuDB.SetTier || tier == MenuDB.CourseTier
-                    ? Theme.Paint($"{MenuDB.TierNames[tier]} 메뉴", Theme.Tier(tier))
-                    : Theme.Paint($"시그니처 · {MenuDB.TierNames[tier]}", Theme.Tier(tier));
-                if (t.SignatureLevel > 0) sub += $"  ·  강화 {t.SignatureLevel}/{MenuDB.MaxSignatureLevel}";
+                    ? Theme.Paint(L.T($"{MenuDB.TierNames[tier]} 메뉴", $"{MenuDB.TierNames[tier]} Menu", $"{MenuDB.TierNames[tier]}菜单", $"{MenuDB.TierNames[tier]}メニュー"), Theme.Tier(tier))
+                    : Theme.Paint(L.T("시그니처", "Signature", "招牌", "シグネチャー") + $" · {MenuDB.TierNames[tier]}", Theme.Tier(tier));
+                if (t.SignatureLevel > 0) sub += "  ·  " + L.T("강화", "Upgrade", "强化", "強化") + $" {t.SignatureLevel}/{MenuDB.MaxSignatureLevel}";
             }
             else
             {
@@ -465,14 +514,14 @@ namespace CafeTowerDefense
                       Theme.Paint(new string('★', 4 - qi), MenuInfo.Argb(0xFF3A4255)) +
                       "  " + Theme.Paint(t.Grade.Label(), Theme.GradeColor(t.Grade));
             }
-            sub += t.Kept ? "  ·  서빙 중" : "  ·  이번 라운드";
+            sub += "  ·  " + (t.Kept ? L.T("서빙 중", "Serving", "供应中", "提供中") : L.T("이번 라운드", "This round", "本轮", "今回のラウンド"));
             Header(card, t.Signature.HasValue ? Ui.Cake : Ui.Cup, col, t.Stats.Name, col, sub);
 
             // 행동 버튼
             if (t.Kept && t.Signature.HasValue && MenuDB.CanUpgrade(t.Signature.Value) && t.SignatureLevel < MenuDB.MaxSignatureLevel)
             {
                 int cost = MenuDB.SignatureUpgradeCost(t.SignatureLevel);
-                Ui.Button(card, $"메뉴 강화  ·  {cost}코인", Theme.BtnPurple, () => G.UpgradeSignature(t),
+                Ui.Button(card, L.T("메뉴 강화", "Upgrade Menu", "强化菜单", "メニュー強化") + "  ·  " + CoinText(cost), Theme.BtnPurple, () => G.UpgradeSignature(t),
                     () => G.IsBuildState && G.Coins >= cost);
             }
 
@@ -481,34 +530,35 @@ namespace CafeTowerDefense
                 {
                     if (G.FindCourseParts(t, cr) == null) continue;
                     var crr = cr;
-                    Ui.Button(card, $"코스 메뉴 → {cr.Result.Label()}", Theme.BtnTeal, () => G.MakeCourse(t, crr), () => G.FindCourseParts(t, crr) != null);
+                    Ui.Button(card, L.T("코스 메뉴", "Course", "全餐", "コース") + $" → {cr.Result.Label()}", Theme.BtnTeal, () => G.MakeCourse(t, crr), () => G.FindCourseParts(t, crr) != null);
                 }
 
             if (G.CanDemolish(t))
-                Ui.Button(card, "음료 버리기  ·  무료", Theme.BtnRed, () => AskDemolish(t), () => G.CanDemolish(t));
+                Ui.Button(card, L.T("음료 버리기  ·  무료", "Discard  ·  Free", "丢弃饮品  ·  免费", "ドリンクを捨てる  ·  無料"), Theme.BtnRed, () => AskDemolish(t), () => G.CanDemolish(t));
 
             if (G.State == GameState.BuildChoose && G.RoundDrinks.Contains(t))
             {
-                Ui.Button(card, "이 음료 남기기", Theme.BtnGreen, () => G.Keep(t));
+                Ui.Button(card, L.T("이 음료 남기기", "Keep This Drink", "保留这杯饮品", "このドリンクを残す"), Theme.BtnGreen, () => G.Keep(t));
                 for (int levels = 1; levels <= 2; levels++)
                 {
                     if (!G.CanBlend(t, levels)) continue;
                     int lv = levels;
                     var q = (Grade)((int)t.Grade + levels);
-                    string label = (levels == 1 ? "블렌딩 → " : "더블 블렌딩 → ") + $"{q.Label()} {t.Flavor.Label()}";
+                    string label = (levels == 1 ? L.T("블렌딩", "Blend", "调和", "ブレンド") : L.T("더블 블렌딩", "Double Blend", "双重调和", "ダブルブレンド"))
+                                   + " → " + MenuInfo.DrinkName(t.Flavor, q);
                     Ui.Button(card, label, Theme.BtnGold, () => G.Blend(t, lv));
                 }
                 foreach (var r in MenuDB.Recipes)
                 {
                     if (G.FindRecipeParts(t, r) == null) continue;
                     var rr = r;
-                    Ui.Button(card, $"시그니처 레시피 → {r.Result.Label()}", Theme.BtnPurple, () => G.MakeSignature(t, rr));
+                    Ui.Button(card, L.T("시그니처 레시피", "Signature", "招牌配方", "シグネチャー") + $" → {r.Result.Label()}", Theme.BtnPurple, () => G.MakeSignature(t, rr));
                 }
                 foreach (var sr in MenuDB.SetRecipes)
                 {
                     if (G.FindSetDessert(t, sr) == null) continue;
                     var srr = sr;
-                    Ui.Button(card, $"세트 메뉴 → {sr.Result.Label()}", Theme.BtnSet, () => G.MakeSet(t, srr));
+                    Ui.Button(card, L.T("세트 메뉴", "Set", "套餐", "セット") + $" → {sr.Result.Label()}", Theme.BtnSet, () => G.MakeSet(t, srr));
                 }
             }
 
@@ -517,17 +567,18 @@ namespace CafeTowerDefense
                 if (G.MovingFrom == sel)
                 {
                     var info = Ui.Card(card, Theme.Alpha(Theme.Teal, 0.14f), 12, 4).transform;
-                    Ui.Txt(info, "옮길 칸을 누르세요", 19, Theme.Teal, true);
-                    Ui.Txt(info, "빈 칸 → 이동  ·  음료/빈 컵 → 자리 교환  ·  메뉴당 1번", 16, Theme.Dim);
-                    Ui.Button(card, "이동 취소", Theme.BtnRed, () => G.CancelMove());
+                    Ui.Txt(info, L.T("옮길 칸을 누르세요", "Tap where to move", "点击要移动到的格子", "移動先をタップしてください"), 19, Theme.Teal, true);
+                    Ui.Txt(info, L.T("빈 칸 → 이동  ·  음료/빈 컵 → 자리 교환  ·  메뉴당 1번", "Empty tile → move  ·  Drink/cup → swap  ·  Once per menu",
+                        "空格 → 移动  ·  饮品/空杯 → 交换  ·  每个菜单1次", "空きマス → 移動  ·  ドリンク/カップ → 入れ替え  ·  1メニュー1回"), 16, Theme.Dim);
+                    Ui.Button(card, L.T("이동 취소", "Cancel Move", "取消移动", "移動キャンセル"), Theme.BtnRed, () => G.CancelMove());
                 }
                 else if (t.Moved)
                 {
-                    Ui.Button(card, "자리 옮기기 사용함", Theme.BtnNeutral, () => { }, () => false);
+                    Ui.Button(card, L.T("자리 옮기기 사용함", "Already Moved", "已使用移动", "移動済み"), Theme.BtnNeutral, () => { }, () => false);
                 }
                 else
                 {
-                    Ui.Button(card, $"자리 옮기기  ·  {Cafe.MoveCost}코인", Theme.BtnTeal, () => G.StartMove(sel), () => G.CanStartMove(sel));
+                    Ui.Button(card, L.T("자리 옮기기", "Move", "移动位置", "移動する") + "  ·  " + CoinText(Cafe.MoveCost), Theme.BtnTeal, () => G.StartMove(sel), () => G.CanStartMove(sel));
                 }
             }
 
@@ -543,37 +594,40 @@ namespace CafeTowerDefense
             if (t.Kept)
             {
                 Ui.Divider(card);
-                var kills = Ui.KeyValue(card, "처치", "", Theme.Green);
+                var kills = Ui.KeyValue(card, L.T("처치", "Defeated", "消灭", "撃破"), "", Theme.Green);
                 UiTicker.Attach(kills, () => kills.text = $"{t.Kills}");
-                var dmg = Ui.KeyValue(card, "누적 피해", "", Theme.Green);
+                var dmg = Ui.KeyValue(card, L.T("누적 피해", "Total Damage", "累计伤害", "累計ダメージ"), "", Theme.Green);
                 UiTicker.Attach(dmg, () => dmg.text = $"{MenuInfo.Num(t.TotalDamage)}");
             }
             if (!t.Signature.HasValue)
             {
                 var key = new DrinkKey(t.Flavor, t.Grade);
                 var uses = MenuDB.RecipesUsing(key);
-                if (uses.Count > 0) Ui.KeyValue(card, "재료로 쓰임", string.Join(", ", uses.Select(u => u.Result.Label())), Theme.Purple, 17);
+                if (uses.Count > 0) Ui.KeyValue(card, L.T("재료로 쓰임", "Ingredient for", "可用于", "材料になる"), string.Join(L.ListSep, uses.Select(u => u.Result.Label())), Theme.Purple, 17);
                 var sets = MenuDB.SetsUsingDrink(key);
                 if (sets.Count > 0)
-                    Ui.KeyValue(card, "세트 음료", string.Join(", ", sets.Select(s => $"{s.Result.Label()} ({s.Dessert.Label()}와 함께)")), Theme.Tier(MenuDB.SetTier), 17);
+                    Ui.KeyValue(card, L.T("세트 음료", "Set drink", "套餐饮品", "セットドリンク"), string.Join(L.ListSep, sets.Select(s =>
+                        L.T($"{s.Result.Label()} ({s.Dessert.Label()}와 함께)", $"{s.Result.Label()} (with {s.Dessert.Label()})",
+                            $"{s.Result.Label()}（搭配{s.Dessert.Label()}）", $"{s.Result.Label()}（{s.Dessert.Label()}と一緒に）"))), Theme.Tier(MenuDB.SetTier), 17);
             }
             else if (MenuDB.SetUsingDessert(t.Signature.Value) is SetRecipe setR)
             {
                 // 이 디저트로 만들 수 있는 세트 안내
-                Ui.KeyValue(card, "세트 메뉴", $"{setR.Result.Label()} = 이 디저트 + {setR.Drink}", Theme.Tier(MenuDB.SetTier), 17);
+                Ui.KeyValue(card, L.T("세트 메뉴", "Set menu", "套餐", "セットメニュー"),
+                    $"{setR.Result.Label()} = " + L.T("이 디저트", "this dessert", "此甜点", "このデザート") + $" + {setR.Drink}", Theme.Tier(MenuDB.SetTier), 17);
             }
             else if (MenuDB.IsSet(t.Signature.Value))
             {
                 var sr = MenuDB.SetFor(t.Signature.Value);
-                Ui.KeyValue(card, "구성", $"{sr.Dessert.Label()} + {sr.Drink}", Theme.Tier(MenuDB.SetTier), 17);
+                Ui.KeyValue(card, MadeOfText, $"{sr.Dessert.Label()} + {sr.Drink}", Theme.Tier(MenuDB.SetTier), 17);
             }
             if (t.Signature.HasValue)
             {
                 var courses = MenuDB.CoursesUsing(t.Signature.Value);
                 if (courses.Count > 0)
-                    Ui.KeyValue(card, "코스 재료", string.Join(", ", courses.Select(c => c.Result.Label())), Theme.Tier(MenuDB.CourseTier), 17);
+                    Ui.KeyValue(card, L.T("코스 재료", "Course ingredient", "全餐材料", "コース材料"), string.Join(L.ListSep, courses.Select(c => c.Result.Label())), Theme.Tier(MenuDB.CourseTier), 17);
                 if (MenuDB.IsCourse(t.Signature.Value))
-                    Ui.KeyValue(card, "구성", string.Join(" + ", MenuDB.CourseFor(t.Signature.Value).Parts.Select(p => p.Label())), Theme.Tier(MenuDB.CourseTier), 17);
+                    Ui.KeyValue(card, MadeOfText, string.Join(" + ", MenuDB.CourseFor(t.Signature.Value).Parts.Select(p => p.Label())), Theme.Tier(MenuDB.CourseTier), 17);
             }
         }
 
@@ -597,20 +651,29 @@ namespace CafeTowerDefense
         static void StatRows(Transform card, MenuStats s)
         {
             float dps = s.Damage * s.Targets / s.Cooldown * (1f + s.CritChance * (s.CritMult - 1f));
-            Ui.KeyValue(card, "공격력", MenuInfo.Num(s.Damage), Theme.Text);
-            Ui.KeyValue(card, "초당 피해", $"약 {MenuInfo.Num(dps)}" + (s.PoisonDps > 0 ? $" + 지속 {MenuInfo.Num(s.PoisonDps)}" : ""), Theme.Gold);
-            Ui.KeyValue(card, "사거리", $"{s.Range:0.0}칸", Theme.Text);
-            Ui.KeyValue(card, "공격 간격", $"{s.Cooldown:0.00}초", Theme.Text);
-            if (s.SplashRadius > 0) Ui.KeyValue(card, "범위 피해", $"{s.SplashPct * 100:0}%  ·  반경 {s.SplashRadius:0.0}", Theme.Orange);
-            if (s.SlowPct > 0) Ui.KeyValue(card, "둔화", $"{s.SlowPct * 100:0}%  ·  {s.SlowDur:0.0}초", Theme.Blue);
-            if (s.PoisonDps > 0) Ui.KeyValue(card, "지속 피해", $"초당 {MenuInfo.Num(s.PoisonDps)}  ·  {s.PoisonDur:0}초", Theme.Green);
-            if (s.Targets > 1) Ui.KeyValue(card, "동시 공격", $"{s.Targets}마리", Theme.Gold);
-            if (s.CritChance > 0) Ui.KeyValue(card, "치명타", $"{s.CritChance * 100:0}%  ·  x{s.CritMult:0.0}", Theme.Red);
-            if (s.AirMult > 1f) Ui.KeyValue(card, "파리 피해", $"x{s.AirMult:0.0}", Theme.Purple);
-            if (s.ChainCount > 0) Ui.KeyValue(card, "연쇄", $"{s.ChainCount}회  ·  튕길 때 {s.ChainPct * 100:0}%", Theme.Gold);
-            if (s.StunChance > 0) Ui.KeyValue(card, "기절", $"{s.StunChance * 100:0}%  ·  {s.StunDur:0.0}초 (대장 절반)", Theme.Teal);
-            if (s.BountyBonus > 0) Ui.KeyValue(card, "추가 코인", $"+{s.BountyBonus}", Theme.Gold);
-            if (s.ExecutePct > 0) Ui.KeyValue(card, "마무리", $"체력 {s.ExecutePct * 100:0}% 이하 (대장 제외)", Theme.Red);
+            Ui.KeyValue(card, AttackText, MenuInfo.Num(s.Damage), Theme.Text);
+            Ui.KeyValue(card, L.T("초당 피해", "DPS", "每秒伤害", "秒間ダメージ"),
+                L.T("약 ", "~", "约", "約") + MenuInfo.Num(dps) + (s.PoisonDps > 0 ? " + " + L.T("지속", "DoT", "持续", "継続") + " " + MenuInfo.Num(s.PoisonDps) : ""), Theme.Gold);
+            Ui.KeyValue(card, RangeText, L.T($"{s.Range:0.0}칸", $"{s.Range:0.0} tiles", $"{s.Range:0.0}格", $"{s.Range:0.0}マス"), Theme.Text);
+            Ui.KeyValue(card, IntervalText, Sec($"{s.Cooldown:0.00}"), Theme.Text);
+            if (s.SplashRadius > 0) Ui.KeyValue(card, L.T("범위 피해", "Splash", "范围伤害", "範囲ダメージ"),
+                $"{s.SplashPct * 100:0}%  ·  " + L.T("반경", "radius", "半径", "半径") + $" {s.SplashRadius:0.0}", Theme.Orange);
+            if (s.SlowPct > 0) Ui.KeyValue(card, L.T("둔화", "Slow", "减速", "減速"), $"{s.SlowPct * 100:0}%  ·  " + Sec($"{s.SlowDur:0.0}"), Theme.Blue);
+            if (s.PoisonDps > 0) Ui.KeyValue(card, L.T("지속 피해", "Damage over time", "持续伤害", "継続ダメージ"),
+                L.T("초당", "per sec", "每秒", "毎秒") + $" {MenuInfo.Num(s.PoisonDps)}  ·  " + Sec($"{s.PoisonDur:0}"), Theme.Green);
+            if (s.Targets > 1) Ui.KeyValue(card, L.T("동시 공격", "Targets", "同时攻击", "同時攻撃"),
+                L.T($"{s.Targets}마리", $"{s.Targets}", $"{s.Targets}只", $"{s.Targets}匹"), Theme.Gold);
+            if (s.CritChance > 0) Ui.KeyValue(card, CritText, $"{s.CritChance * 100:0}%  ·  x{s.CritMult:0.0}", Theme.Red);
+            if (s.AirMult > 1f) Ui.KeyValue(card, L.T("파리 피해", "vs Flies", "对苍蝇伤害", "ハエへのダメージ"), $"x{s.AirMult:0.0}", Theme.Purple);
+            if (s.ChainCount > 0) Ui.KeyValue(card, L.T("연쇄", "Chain", "连锁", "連鎖"),
+                L.T($"{s.ChainCount}회  ·  튕길 때 {s.ChainPct * 100:0}%", $"{s.ChainCount}x  ·  {s.ChainPct * 100:0}% per bounce",
+                    $"{s.ChainCount}次  ·  每次弹跳{s.ChainPct * 100:0}%", $"{s.ChainCount}回  ·  跳ね返りごとに{s.ChainPct * 100:0}%"), Theme.Gold);
+            if (s.StunChance > 0) Ui.KeyValue(card, L.T("기절", "Stun", "眩晕", "気絶"),
+                $"{s.StunChance * 100:0}%  ·  " + Sec($"{s.StunDur:0.0}") + L.T(" (대장 절반)", " (half on bosses)", "（BOSS减半）", "（ボスは半分）"), Theme.Teal);
+            if (s.BountyBonus > 0) Ui.KeyValue(card, L.T("추가 코인", "Bonus Coins", "额外金币", "追加コイン"), $"+{s.BountyBonus}", Theme.Gold);
+            if (s.ExecutePct > 0) Ui.KeyValue(card, L.T("마무리", "Execute", "斩杀", "とどめ"),
+                L.T($"체력 {s.ExecutePct * 100:0}% 이하 (대장 제외)", $"HP ≤ {s.ExecutePct * 100:0}% (not bosses)",
+                    $"生命值{s.ExecutePct * 100:0}%以下（BOSS除外）", $"体力{s.ExecutePct * 100:0}%以下（ボス除く）"), Theme.Red);
         }
 
         // ------------------------------------------------------------------ 진행 상태 카드
@@ -623,23 +686,28 @@ namespace CafeTowerDefense
             Color pc;
             switch (G.State)
             {
-                case GameState.BuildPlace: phase = "준비"; pc = Theme.Green; break;
-                case GameState.BuildChoose: phase = "선택"; pc = Theme.Gold; break;
-                case GameState.Wave: phase = "방어"; pc = Theme.Red; break;
-                case GameState.GameOver: phase = "폐점"; pc = Theme.Hint; break;
-                default: phase = "영업 성공"; pc = Theme.Gold; break;
+                case GameState.BuildPlace: phase = L.T("준비", "Prep", "准备", "準備"); pc = Theme.Green; break;
+                case GameState.BuildChoose: phase = L.T("선택", "Choose", "选择", "選択"); pc = Theme.Gold; break;
+                case GameState.Wave: phase = L.T("방어", "Defend", "防御", "防衛"); pc = Theme.Red; break;
+                case GameState.GameOver: phase = L.T("폐점", "Closed", "关店", "閉店"); pc = Theme.Hint; break;
+                default: phase = L.T("영업 성공", "Success", "营业成功", "営業成功"); pc = Theme.Gold; break;
             }
             Ui.Tag(head, phase, pc, Theme.Bg, 18);
             Ui.Spacer(head);
             var w = G.State == GameState.Wave ? G.CurrentWave : G.WaveInfoFor(G.Wave);
-            var wt = Ui.Txt(head, (G.State == GameState.Wave ? "현재 웨이브: " : "다음 웨이브: ") + WaveLabel(w), 17, Theme.Dim, false, TextAnchor.MiddleRight);
+            var wt = Ui.Txt(head, (G.State == GameState.Wave
+                ? L.T("현재 웨이브: ", "Now: ", "当前波次：", "現在のウェーブ：")
+                : L.T("다음 웨이브: ", "Next: ", "下一波：", "次のウェーブ：")) + WaveLabel(w), 17, Theme.Dim, false, TextAnchor.MiddleRight);
             wt.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             switch (G.State)
             {
                 case GameState.BuildPlace:
                 {
-                    Ui.Txt(card, "빈 칸을 눌러 무작위 음료를 놓으세요. 음료와 빈 컵으로 동선을 꼬아 벌레의 길을 늘리세요.", 18, Theme.Dim);
+                    Ui.Txt(card, L.T("빈 칸을 눌러 무작위 음료를 놓으세요. 음료와 빈 컵으로 동선을 꼬아 벌레의 길을 늘리세요.",
+                        "Tap empty tiles to place random drinks. Use drinks and empty cups to make the pests' path longer.",
+                        "点击空格放置随机饮品。用饮品和空杯绕出路线，拉长虫子的路。",
+                        "空きマスをタップしてランダムなドリンクを置きます。ドリンクと空きカップで道を曲げ、虫の通り道を長くしましょう。"), 18, Theme.Dim);
                     var dots = Ui.Row(card, 8);
                     for (int i = 0; i < Cafe.DrinksPerRound; i++)
                         Ui.Icon(dots, Ui.Cup, i < G.RoundDrinks.Count ? Theme.Gold : MenuInfo.Argb(0xFF4A3628), 26);
@@ -647,14 +715,20 @@ namespace CafeTowerDefense
                     var cnt = Ui.Txt(dots, $"{G.RoundDrinks.Count} / {Cafe.DrinksPerRound}", 19, Theme.Text, true);
                     cnt.horizontalOverflow = HorizontalWrapMode.Overflow;
                     if (G.CanPassRound)
-                        Ui.Button(card, "배치 패스  ·  모든 음료 공격력 +1%", Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 20, 54);
+                        Ui.Button(card, L.T("배치 패스  ·  모든 음료 공격력 +1%", "Pass Round  ·  All drinks' attack +1%", "跳过放置  ·  所有饮品攻击力 +1%", "配置パス  ·  全ドリンク攻撃力 +1%"), Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 20, 54);
                     if (G.PassCount > 0)
-                        Ui.Txt(card, $"패스 {G.PassCount}회  ·  모든 음료 공격력 +{G.DamageBonusPercent:0.##}%", 16, Theme.Gold);
+                        Ui.Txt(card, L.T($"패스 {G.PassCount}회  ·  모든 음료 공격력 +{G.DamageBonusPercent:0.##}%", $"Passed {G.PassCount}x  ·  All drinks' attack +{G.DamageBonusPercent:0.##}%",
+                            $"已跳过{G.PassCount}次  ·  所有饮品攻击力 +{G.DamageBonusPercent:0.##}%", $"パス {G.PassCount}回  ·  全ドリンク攻撃力 +{G.DamageBonusPercent:0.##}%"), 16, Theme.Gold);
                     break;
                 }
                 case GameState.BuildChoose:
-                    Ui.Txt(card, "빛나는 테두리의 이번 라운드 음료 중 한 잔을 남기세요. 나머지는 빈 컵이 돼요.", 18, Theme.Dim);
-                    Ui.Txt(card, Theme.Paint("초록 테두리", Theme.Green) + " = 블렌딩 가능  (같은 음료 2잔 → 블렌딩, 4잔 → 더블 블렌딩)", 16, Theme.Dim);
+                    Ui.Txt(card, L.T("빛나는 테두리의 이번 라운드 음료 중 한 잔을 남기세요. 나머지는 빈 컵이 돼요.",
+                        "Keep one of this round's glowing drinks. The rest become empty cups.",
+                        "从本轮发光边框的饮品中保留一杯。其余的会变成空杯。",
+                        "光る枠の今回のドリンクから1杯を残しましょう。残りは空きカップになります。"), 18, Theme.Dim);
+                    Ui.Txt(card, Theme.Paint(L.T("초록 테두리", "Green border", "绿色边框", "緑の枠"), Theme.Green) +
+                        L.T(" = 블렌딩 가능  (같은 음료 2잔 → 블렌딩, 4잔 → 더블 블렌딩)", " = can blend  (2 same drinks → Blend, 4 → Double Blend)",
+                            " = 可调和  （2杯相同饮品 → 调和，4杯 → 双重调和）", " = ブレンド可  （同じドリンク2杯 → ブレンド、4杯 → ダブルブレンド）"), 16, Theme.Dim);
                     break;
                 case GameState.Wave:
                 {
@@ -664,15 +738,20 @@ namespace CafeTowerDefense
                     {
                         int total = Mathf.Max(1, G.CurrentWave.Count);
                         Ui.SetBar(fill, 1f - G.RemainingEnemies / (float)total);
-                        info.text = $"남은 벌레 {G.RemainingEnemies} / {total}   ·   경로 {G.GroundPath.Count}칸";
+                        info.text = L.T($"남은 벌레 {G.RemainingEnemies} / {total}   ·   경로 {G.GroundPath.Count}칸",
+                            $"Pests left {G.RemainingEnemies} / {total}   ·   Path {G.GroundPath.Count} tiles",
+                            $"剩余虫子 {G.RemainingEnemies} / {total}   ·   路线 {G.GroundPath.Count}格",
+                            $"残りの虫 {G.RemainingEnemies} / {total}   ·   経路 {G.GroundPath.Count}マス");
                     });
                     break;
                 }
                 case GameState.GameOver:
-                    Ui.Txt(card, $"웨이브 {G.Wave}에서 디저트를 모두 빼앗겼어요.", 18, Theme.Dim);
+                    Ui.Txt(card, L.T($"웨이브 {G.Wave}에서 디저트를 모두 빼앗겼어요.", $"All desserts were stolen on wave {G.Wave}.",
+                        $"在第{G.Wave}波甜点全被抢走了。", $"ウェーブ {G.Wave} でデザートをすべて奪われました。"), 18, Theme.Dim);
                     break;
                 default:
-                    Ui.Txt(card, "축하해요! 오늘 영업을 무사히 마쳤어요!", 18, Theme.Gold);
+                    Ui.Txt(card, L.T("축하해요! 오늘 영업을 무사히 마쳤어요!", "Congratulations! Today's shift went perfectly!",
+                        "恭喜！今天的营业圆满结束！", "おめでとう！今日の営業を無事に終えました！"), 18, Theme.Gold);
                     break;
             }
         }
@@ -689,7 +768,7 @@ namespace CafeTowerDefense
         {
             var card = Ui.Card(body).transform;
             var head = Ui.Row(card, 10);
-            Ui.Txt(head, "바리스타 실력", 21, Theme.Text, true).horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Txt(head, L.T("바리스타 실력", "Barista Skill", "咖啡师技术", "バリスタの腕前"), 21, Theme.Text, true).horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Spacer(head);
             Ui.Tag(head, $"Lv {G.BaristaLevel} / {MenuDB.MaxBaristaLevel}", Theme.Inset, Theme.Gold, 16);
 
@@ -698,7 +777,7 @@ namespace CafeTowerDefense
 
             // 레벨업 버튼은 패널 아래쪽 고정 영역(확대 버튼 줄 위)에 있음
             if (G.BaristaLevel < MenuDB.MaxBaristaLevel)
-                Ui.Txt(card, "다음 레벨  " + ChanceLegend(G.BaristaLevel + 1), 15, Theme.Hint);
+                Ui.Txt(card, L.T("다음 레벨", "Next level", "下一级", "次のレベル") + "  " + ChanceLegend(G.BaristaLevel + 1), 15, Theme.Hint);
         }
 
         static void ChanceBar(Transform parent, int level, float height)
@@ -770,7 +849,7 @@ namespace CafeTowerDefense
 
         void BuildPausePill(Transform area)
         {
-            var t = Ui.Tag(area, "일시정지  ·  Space로 재개", Theme.BtnRed, Color.white, 20);
+            var t = Ui.Tag(area, L.T("일시정지  ·  Space로 재개", "Paused  ·  Space to resume", "已暂停  ·  按 Space 继续", "一時停止中  ·  Spaceで再開"), Theme.BtnRed, Color.white, 20);
             var rt = (RectTransform)t.transform.parent;
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
             rt.pivot = new Vector2(0, 1);
@@ -800,8 +879,8 @@ namespace CafeTowerDefense
             overStats = Ui.Column(card.transform, 8);
             Ui.Gap(card.transform, 8);
             var overButtons = Ui.Row(card.transform, 10, 68, true);
-            Ui.Button(overButtons, "다시 영업하기", Theme.BtnGreen, StartNewGame, null, 24, 68);
-            Ui.Button(overButtons, "기록 보기", Theme.BtnGold, OpenTitle, null, 24, 68);
+            Ui.Button(overButtons, L.T("다시 영업하기", "Play Again", "再次营业", "もう一度営業"), Theme.BtnGreen, StartNewGame, null, 24, 68);
+            Ui.Button(overButtons, L.T("기록 보기", "Records", "查看记录", "記録を見る"), Theme.BtnGold, OpenTitle, null, 24, 68);
             dim.gameObject.SetActive(false);
         }
 
@@ -825,14 +904,22 @@ namespace CafeTowerDefense
 
             var head = Ui.Row(card.transform, 12);
             Ui.Icon(head, Ui.Cake, Theme.Purple, 34);
-            var title = Ui.Txt(head, $"레시피  ·  시그니처 {MenuDB.Recipes.Count} · 세트 {MenuDB.SetRecipes.Count} · 코스 {MenuDB.CourseRecipes.Count}", 31, Theme.Text, true);
+            var title = Ui.Txt(head, L.T(
+                $"레시피  ·  시그니처 {MenuDB.Recipes.Count} · 세트 {MenuDB.SetRecipes.Count} · 코스 {MenuDB.CourseRecipes.Count}",
+                $"Recipes  ·  Signature {MenuDB.Recipes.Count} · Set {MenuDB.SetRecipes.Count} · Course {MenuDB.CourseRecipes.Count}",
+                $"配方  ·  招牌 {MenuDB.Recipes.Count} · 套餐 {MenuDB.SetRecipes.Count} · 全餐 {MenuDB.CourseRecipes.Count}",
+                $"レシピ  ·  シグネチャー {MenuDB.Recipes.Count} · セット {MenuDB.SetRecipes.Count} · コース {MenuDB.CourseRecipes.Count}"), 31, Theme.Text, true);
             title.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Spacer(head);
-            Ui.Tag(head, "● 매장에 있는 재료", MenuInfo.Argb(0xFF1C3A2A), Theme.Green, 16);
-            var cb = Ui.Button(head, "닫기", Theme.BtnNeutral, () => ShowRecipes = false, null, 20, 48);
+            Ui.Tag(head, L.T("● 매장에 있는 재료", "● In your café", "● 店内已有材料", "● 店内にある材料"), MenuInfo.Argb(0xFF1C3A2A), Theme.Green, 16);
+            var cb = Ui.Button(head, CloseText, Theme.BtnNeutral, () => ShowRecipes = false, null, 20, 48);
             Ui.LE(cb, prefW: 120, minW: 120);
 
-            Ui.Txt(card.transform, "재료 음료가 매장에 모두 있고 그중 하나가 이번 라운드 음료면, 선택 단계에서 그 음료를 눌러 시그니처 메뉴를 만들 수 있어요. 이미 남긴 재료 음료는 빈 컵이 돼요. 세트 메뉴는 시그니처 디저트가 매장에 있을 때 짝이 되는 음료를 눌러 만들어요.", 18, Theme.Dim);
+            Ui.Txt(card.transform, L.T(
+                "재료 음료가 매장에 모두 있고 그중 하나가 이번 라운드 음료면, 선택 단계에서 그 음료를 눌러 시그니처 메뉴를 만들 수 있어요. 이미 남긴 재료 음료는 빈 컵이 돼요. 세트 메뉴는 시그니처 디저트가 매장에 있을 때 짝이 되는 음료를 눌러 만들어요.",
+                "If all ingredient drinks are in your café and one of them is from this round, tap it in the choose phase to make a signature menu. Ingredient drinks you already kept become empty cups. To make a set menu, tap the matching drink while its signature dessert is in your café.",
+                "当所有材料饮品都在店内且其中一杯是本轮饮品时，在选择阶段点击它即可制作招牌菜单。已保留的材料饮品会变成空杯。套餐需要在店内有招牌甜点时点击与之搭配的饮品来制作。",
+                "材料のドリンクが店内に全部そろい、そのうち1杯が今回のドリンクなら、選択フェーズでそれをタップするとシグネチャーメニューを作れます。すでに残した材料ドリンクは空きカップになります。セットメニューは、シグネチャーデザートが店内にあるときに対応するドリンクをタップして作ります。"), 18, Theme.Dim);
 
             recipeScroll = Ui.Scroll(card.transform, out recipeContent, Ui.Pad(0, 6, 4, 4), 10);
             Ui.LE(recipeScroll, flexH: 1);
@@ -849,7 +936,8 @@ namespace CafeTowerDefense
             {
                 var list = MenuDB.Recipes.Where(r => r.Tier == tier).ToList();
                 if (list.Count == 0) continue;
-                string tierDesc = tier == 0 ? "진한 음료가 핵심 재료" : tier == 1 ? "특제 음료가 핵심 재료" : "명품 음료가 핵심 재료";
+                string key = ((Grade)((int)Grade.Strong + tier)).Label();
+                string tierDesc = L.T($"{key} 음료가 핵심 재료", $"Key ingredient: {key} drinks", $"核心材料：{key}饮品", $"{key}ドリンクが主な材料");
                 if (tier > 0) Ui.Gap(p, 6);
                 var th = Ui.Row(p, 10);
                 Ui.Tag(th, MenuDB.TierNames[tier], Theme.Tier(tier), Theme.Bg, 18);
@@ -864,7 +952,10 @@ namespace CafeTowerDefense
             Ui.Gap(p, 6);
             var sh = Ui.Row(p, 10);
             Ui.Tag(sh, MenuDB.TierNames[MenuDB.SetTier], Theme.Tier(MenuDB.SetTier), Theme.Bg, 18);
-            Ui.Txt(sh, "매장의 시그니처 디저트 + 이번 라운드 음료 1잔 · 디저트 자리가 세트로 바뀌고 강화 단계는 유지",
+            Ui.Txt(sh, L.T("매장의 시그니처 디저트 + 이번 라운드 음료 1잔 · 디저트 자리가 세트로 바뀌고 강화 단계는 유지",
+                    "Signature dessert in café + 1 drink this round · The dessert becomes the set and keeps its upgrades",
+                    "店内招牌甜点 + 本轮饮品1杯 · 甜点位置变为套餐，强化等级保留",
+                    "店内のシグネチャーデザート + 今回のドリンク1杯 · デザートの場所がセットになり強化段階は維持"),
                 18, Theme.Dim).horizontalOverflow = HorizontalWrapMode.Overflow;
             foreach (var sr in MenuDB.SetRecipes)
             {
@@ -880,7 +971,10 @@ namespace CafeTowerDefense
             Ui.Gap(p, 6);
             var ch = Ui.Row(p, 10);
             Ui.Tag(ch, MenuDB.TierNames[MenuDB.CourseTier], Theme.Tier(MenuDB.CourseTier), Theme.Bg, 18);
-            Ui.Txt(ch, "매장에 남긴 시그니처 메뉴 2~3개 · 준비 단계에 메뉴를 눌러 합치고, 강화 단계는 가장 높은 단계를 이어받음",
+            Ui.Txt(ch, L.T("매장에 남긴 시그니처 메뉴 2~3개 · 준비 단계에 메뉴를 눌러 합치고, 강화 단계는 가장 높은 단계를 이어받음",
+                    "2-3 signature menus kept in café · Tap a menu in the prep phase to combine; keeps the highest upgrade",
+                    "店内保留的招牌菜单2~3个 · 在准备阶段点击菜单合并，继承最高强化等级",
+                    "店内に残したシグネチャーメニュー2~3個 · 準備フェーズでメニューをタップして合体、強化段階は最も高いものを引き継ぎ"),
                 18, Theme.Dim).horizontalOverflow = HorizontalWrapMode.Overflow;
             foreach (var cr in MenuDB.CourseRecipes)
                 RecipeCard(p, cr.Result, cr.Parts.Select(part =>
@@ -909,7 +1003,7 @@ namespace CafeTowerDefense
             Ui.Icon(nameRow, Ui.Circle, sc, 22);
             Ui.Txt(nameRow, result.Label(), 24, sc, true).horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Spacer(nameRow);
-            if (ready) Ui.Tag(nameRow, "재료 준비 완료", Theme.Green, Theme.Bg, 16);
+            if (ready) Ui.Tag(nameRow, L.T("재료 준비 완료", "Ready", "材料齐全", "材料そろった"), Theme.Green, Theme.Bg, 16);
 
             var chips = Ui.Row(col, 8);
             for (int i = 0; i < parts.Length; i++)
@@ -924,7 +1018,7 @@ namespace CafeTowerDefense
             }
 
             Ui.Txt(col, s.Desc, 18, Theme.Text);
-            Ui.Txt(col, $"공격력 {MenuInfo.Num(s.Damage)}  ·  사거리 {s.Range:0.0}  ·  간격 {s.Cooldown:0.00}초", 16, Theme.Hint);
+            Ui.Txt(col, $"{AttackText} {MenuInfo.Num(s.Damage)}  ·  {RangeText} {s.Range:0.0}  ·  {IntervalText} " + Sec($"{s.Cooldown:0.00}"), 16, Theme.Hint);
         }
 
         // =================================================================== 이벤트 연출
@@ -938,7 +1032,7 @@ namespace CafeTowerDefense
         {
             vignetteT = 1f;
             livesFlash = 1f;
-            SpawnFloater(CafeView.World(e.X, e.Y, 1f), $"-{e.LeakDamage} 디저트", Theme.Red, 30);
+            SpawnFloater(CafeView.World(e.X, e.Y, 1f), $"-{e.LeakDamage} " + L.T("디저트", "dessert", "甜点", "デザート"), Theme.Red, 30);
         }
 
         void SpawnFloater(Vector3 world, string text, Color color, int size)
@@ -1045,12 +1139,17 @@ namespace CafeTowerDefense
                 if (G.State == GameState.Wave)
                 {
                     var w = G.CurrentWave;
-                    ShowBanner(G.Wave >= Cafe.MaxWave ? "최종 보스 등장!" : w.Boss ? "생쥐 대장 등장!" : $"웨이브 {G.Wave}", w.Boss ? Theme.Red : Theme.Text,
-                        $"{WaveLabel(w)}  ·  {w.Count}마리" + (w.Flying ? "  ·  동선을 무시하고 날아와요" : ""));
+                    ShowBanner(G.Wave >= Cafe.MaxWave ? L.T("최종 보스 등장!", "The Final Boss Appears!", "最终BOSS登场！", "ラスボス登場！")
+                        : w.Boss ? L.T("생쥐 대장 등장!", "Mouse Captain Appears!", "鼠队长登场！", "ネズミ隊長登場！")
+                        : WaveText(G.Wave), w.Boss ? Theme.Red : Theme.Text,
+                        $"{WaveLabel(w)}  ·  " + L.T($"{w.Count}마리", $"{w.Count} pests", $"{w.Count}只", $"{w.Count}匹") +
+                        (w.Flying ? "  ·  " + L.T("동선을 무시하고 날아와요", "They fly over the path", "无视路线飞过来", "経路を無視して飛んできます") : ""));
                 }
                 else if (lastState == GameState.Wave && G.State == GameState.BuildPlace)
                 {
-                    ShowBanner("웨이브 클리어!", Theme.Green, $"보너스 +{10 + (G.Wave - 1) * 2}코인  ·  음료 5잔을 놓으세요");
+                    ShowBanner(L.T("웨이브 클리어!", "Wave Clear!", "波次通过！", "ウェーブクリア！"), Theme.Green,
+                        L.T("보너스", "Bonus", "奖励", "ボーナス") + " +" + CoinText(10 + (G.Wave - 1) * 2) + "  ·  " +
+                        L.T("음료 5잔을 놓으세요", "Place 5 drinks", "请放置5杯饮品", "ドリンクを5杯置いてください"));
                 }
                 lastState = G.State;
             }
@@ -1099,17 +1198,19 @@ namespace CafeTowerDefense
                 {
                     overAge = 0f;
                     bool win = G.State == GameState.Victory;
-                    overTitle.text = win ? "영업 성공!" : "오늘은 폐점";
+                    overTitle.text = win ? L.T("영업 성공!", "Success!", "营业成功！", "営業成功！") : L.T("오늘은 폐점", "Closed for Today", "今天关店了", "本日閉店");
                     overTitle.color = win ? Theme.Gold : Theme.Text;
-                    overSub.text = win ? "모든 웨이브를 막아냈어요" : "디저트를 모두 빼앗겼어요";
+                    overSub.text = win ? L.T("모든 웨이브를 막아냈어요", "You held off every wave", "挡住了所有波次", "すべてのウェーブを防ぎました")
+                        : L.T("디저트를 모두 빼앗겼어요", "All the desserts were stolen", "甜点全被抢走了", "デザートをすべて奪われました");
                     Ui.Clear(overStats);
-                    Ui.KeyValue(overStats, "도달 웨이브", $"{G.Wave}", Theme.Text, 22);
-                    Ui.KeyValue(overStats, "남은 디저트", $"{G.Desserts}", G.Desserts > 0 ? Theme.Green : Theme.Red, 22);
-                    Ui.KeyValue(overStats, "보유 코인", $"{G.Coins:N0}", Theme.Gold, 22);
-                    Ui.KeyValue(overStats, "보스 피해", RunRecords.FormatNumber(G.BossDamage), Theme.Red, 22);
-                    Ui.KeyValue(overStats, "보스 시간", RunRecords.FormatTime(G.BossStageTime), Theme.Text, 22);
-                    Ui.KeyValue(overStats, "총 시간", RunRecords.FormatTime(G.TotalTime), Theme.Text, 22);
-                    Ui.KeyValue(overStats, "이번 순위", app.LastRank > 0 ? $"{app.LastRank}위" : "순위 밖", app.LastRank > 0 ? Theme.Gold : Theme.Dim, 22);
+                    Ui.KeyValue(overStats, L.T("도달 웨이브", "Wave reached", "到达波次", "到達ウェーブ"), $"{G.Wave}", Theme.Text, 22);
+                    Ui.KeyValue(overStats, L.T("남은 디저트", "Desserts left", "剩余甜点", "残りのデザート"), $"{G.Desserts}", G.Desserts > 0 ? Theme.Green : Theme.Red, 22);
+                    Ui.KeyValue(overStats, L.T("보유 코인", "Coins", "持有金币", "所持コイン"), $"{G.Coins:N0}", Theme.Gold, 22);
+                    Ui.KeyValue(overStats, BossDamageText, RunRecords.FormatNumber(G.BossDamage), Theme.Red, 22);
+                    Ui.KeyValue(overStats, BossTimeText, RunRecords.FormatTime(G.BossStageTime), Theme.Text, 22);
+                    Ui.KeyValue(overStats, TotalTimeText, RunRecords.FormatTime(G.TotalTime), Theme.Text, 22);
+                    Ui.KeyValue(overStats, L.T("이번 순위", "Rank", "本次排名", "今回の順位"),
+                        app.LastRank > 0 ? RankText(app.LastRank) : L.T("순위 밖", "Unranked", "未上榜", "圏外"), app.LastRank > 0 ? Theme.Gold : Theme.Dim, 22);
                 }
             }
             if (!G.IsOver) return;

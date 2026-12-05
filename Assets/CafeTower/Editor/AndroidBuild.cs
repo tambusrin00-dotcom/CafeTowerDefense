@@ -23,8 +23,8 @@ namespace CafeTowerDefense.EditorTools
         const string ProductName = "카페 타워 디펜스";
         const string CompanyName = "tambusrin";
         /// <summary>스토어에 올릴 때마다 Version 과 VersionCode 를 올려야 함 (VersionCode는 정수, 항상 증가)</summary>
-        const string Version = "1.0.8";
-        const int VersionCode = 8;
+        const string Version = "1.0.9";
+        const int VersionCode = 9;
 
         const string IconPath = "Assets/CafeTower/Icons/AppIcon.png";
         const string IconBackgroundPath = "Assets/CafeTower/Icons/AppIconBackground.png";
@@ -107,7 +107,16 @@ namespace CafeTowerDefense.EditorTools
                 ApplyPlayerSettings(props);
                 // Unity 6.6 Android 빌드는 디스크의 ProjectSettings.asset 값을 쓰는 경우가 있어
                 // (1.0.1 빌드가 1.0.0 / 코드 1로 나온 원인) 빌드 전에 반드시 저장
+                // 그런데 SaveAssets만으로는 PlayerSettings가 저장되지 않을 때가 있음 (1.0.8 빌드가 1.0.7로 나온 원인)
+                // → PlayerSettings 객체를 직접 변경됨으로 표시해 저장하고, 디스크 값을 확인한 뒤 빌드
+                var ps = Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings");
+                if (ps != null)
+                {
+                    EditorUtility.SetDirty(ps);
+                    AssetDatabase.SaveAssetIfDirty(ps);
+                }
                 AssetDatabase.SaveAssets();
+                VerifySavedVersion();
 
                 Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
                 var options = new BuildPlayerOptions
@@ -123,7 +132,16 @@ namespace CafeTowerDefense.EditorTools
                 if (summary.result != BuildResult.Succeeded)
                     throw new Exception($"빌드 실패: {summary.result} (오류 {summary.totalErrors}개). Console 로그를 확인해 주세요.");
 
-                VerifyGradleProject();
+                try
+                {
+                    VerifyAabVersion(); // 만들어진 AAB 안의 실제 버전 (가장 확실한 확인)
+                    VerifyGradleProject();
+                }
+                catch
+                {
+                    MarkBadOutput(); // 잘못 만들어진 AAB를 실수로 올리지 않도록 이름을 바꿔 둠
+                    throw;
+                }
                 string mapping = CopyMappingFile();
                 string msg = $"서명된 AAB 빌드 완료\n{OutputPath}\n{summary.totalSize / (1024f * 1024f):0.0} MB · {summary.totalTime.TotalMinutes:0.0}분" +
                              (mapping != null ? $"\n가독화 파일: {mapping}" : "\n(가독화 파일 mapping.txt를 찾지 못했어요)");
@@ -140,6 +158,72 @@ namespace CafeTowerDefense.EditorTools
                 Debug.LogError("[AndroidBuild] " + e.Message);
                 if (batch) EditorApplication.Exit(1);
                 else EditorUtility.DisplayDialog("Android AAB 빌드 실패", e.Message, "확인");
+            }
+        }
+
+        /// <summary>디스크의 ProjectSettings.asset에 버전이 실제로 저장됐는지 빌드 전에 확인 (몇 분짜리 빌드를 헛되이 하지 않게)</summary>
+        static void VerifySavedVersion()
+        {
+            var text = File.ReadAllText(Path.Combine("ProjectSettings", "ProjectSettings.asset"));
+            var name = System.Text.RegularExpressions.Regex.Match(text, @"\n\s*bundleVersion:\s*(\S+)").Groups[1].Value;
+            var code = System.Text.RegularExpressions.Regex.Match(text, @"\n\s*AndroidBundleVersionCode:\s*(\d+)").Groups[1].Value;
+            if (name != Version || code != VersionCode.ToString())
+                throw new Exception($"버전이 프로젝트 설정 파일에 저장되지 않았어요 (저장된 값 {name} / {code}, 기대값 {Version} / {VersionCode}).\n" +
+                                    "File → Save Project 를 누른 뒤 다시 빌드해 주세요.");
+        }
+
+        /// <summary>AAB 안의 base/manifest/AndroidManifest.xml(프로토콜 버퍼)에서 versionName·versionCode 값을 읽어 확인</summary>
+        static void VerifyAabVersion()
+        {
+            byte[] data;
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(OutputPath))
+            {
+                var entry = zip.GetEntry("base/manifest/AndroidManifest.xml");
+                if (entry == null) throw new Exception("AAB 안에 AndroidManifest.xml이 없어요.");
+                using (var s = entry.Open())
+                using (var ms = new MemoryStream())
+                {
+                    s.CopyTo(ms);
+                    data = ms.ToArray();
+                }
+            }
+            string name = ProtoAttr(data, "versionName"), code = ProtoAttr(data, "versionCode");
+            if (name != Version || code != VersionCode.ToString())
+                throw new Exception($"빌드는 끝났지만 AAB 안의 버전이 {name} / {code} 예요 (기대값 {Version} / {VersionCode}). 이 AAB는 올리지 마세요.");
+        }
+
+        /// <summary>속성 이름 바로 뒤의 문자열 값 (필드 3: 0x1A, 길이, 값)</summary>
+        static string ProtoAttr(byte[] data, string attr)
+        {
+            var key = System.Text.Encoding.UTF8.GetBytes(attr);
+            for (int i = 0; i + key.Length + 2 < data.Length; i++)
+            {
+                int k = 0;
+                while (k < key.Length && data[i + k] == key[k]) k++;
+                if (k < key.Length) continue;
+                int p = i + key.Length;
+                if (data[p] != 0x1A) continue;
+                int len = data[p + 1];
+                if (p + 2 + len > data.Length) break;
+                return System.Text.Encoding.UTF8.GetString(data, p + 2, len);
+            }
+            return "(없음)";
+        }
+
+        /// <summary>검증에 실패한 AAB 이름 뒤에 -올리지마세요 를 붙임</summary>
+        static void MarkBadOutput()
+        {
+            try
+            {
+                if (!File.Exists(OutputPath)) return;
+                var bad = Path.Combine(Path.GetDirectoryName(OutputPath),
+                    Path.GetFileNameWithoutExtension(OutputPath) + "-올리지마세요.aab");
+                if (File.Exists(bad)) File.Delete(bad);
+                File.Move(OutputPath, bad);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[AndroidBuild] 잘못된 AAB 이름을 바꾸지 못했어요: " + e.Message);
             }
         }
 
@@ -208,8 +292,6 @@ namespace CafeTowerDefense.EditorTools
             var name = System.Text.RegularExpressions.Regex.Match(text, @"versionName\s+""([^""]+)""").Groups[1].Value;
             bool minify = System.Text.RegularExpressions.Regex.IsMatch(text, @"minifyEnabled\s+true");
             var problems = new List<string>();
-            if (code != VersionCode.ToString()) problems.Add($"버전 코드 {code} (기대값 {VersionCode})");
-            if (name != Version) problems.Add($"버전 이름 {name} (기대값 {Version})");
             if (!minify) problems.Add("R8(minify)이 꺼져 있음");
             var res = Path.Combine(Path.GetDirectoryName(gradle), "src", "main", "res", "mipmap-xxxhdpi");
             if (!IconLayerOk(Path.Combine(res, "ic_launcher_background.png"), true) ||

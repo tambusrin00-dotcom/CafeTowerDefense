@@ -87,6 +87,18 @@ namespace CafeTowerDefense
 
         public void ClearLastRank() => LastRank = 0;
 
+        /// <summary>
+        /// 언어를 바꾸고 UI를 새 언어로 다시 만듦. 시작 화면에서만 부르므로 게임판은 비어 있고,
+        /// 저장된 영업은 이어하기를 누를 때 새 언어 이름으로 다시 만들어짐.
+        /// </summary>
+        public void SetLanguage(Lang lang)
+        {
+            if (lang == L.Current) return;
+            L.Set(lang);
+            ui.Dispose();
+            ui = new CafeUI(this, transform);
+        }
+
         // ------------------------------------------------------------------ 이어하기
 
         int savedVersion = -1;

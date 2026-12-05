@@ -81,6 +81,7 @@ namespace CafeTowerDefense
                 d.O.effectColor = new Color(0.15f, 0.08f, 0.05f, 0.9f);
                 d.O.effectDistance = new Vector2(2f, -2f);
             }
+            if (d.T.font != Ui.Font) d.T.font = Ui.Font; // 언어를 바꾸면 글꼴도 바뀜
             d.T.gameObject.SetActive(true);
         }
 
@@ -88,7 +89,7 @@ namespace CafeTowerDefense
         {
             var lc = CritLabelColor;
             lc.a = alpha;
-            return $"<size=30><color=#{ColorUtility.ToHtmlStringRGBA(lc)}>치명타!</color></size>\n{num}";
+            return $"<size=30><color=#{ColorUtility.ToHtmlStringRGBA(lc)}>{L.T("치명타!", "CRIT!", "暴击！", "クリティカル！")}</color></size>\n{num}";
         }
 
         DamageText TakeDamageText()

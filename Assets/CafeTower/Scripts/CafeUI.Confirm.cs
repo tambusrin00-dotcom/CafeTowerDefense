@@ -51,7 +51,7 @@ namespace CafeTowerDefense
             confirmTitle.text = title;
             confirmBody.text = body;
             Ui.Clear(confirmButtons);
-            Ui.Button(confirmButtons, "취소", Theme.BtnNeutral, CloseConfirm, null, 23, 64);
+            Ui.Button(confirmButtons, L.T("취소", "Cancel", "取消", "キャンセル"), Theme.BtnNeutral, CloseConfirm, null, 23, 64);
             Ui.Button(confirmButtons, yesLabel, Theme.BtnRed, () =>
             {
                 CloseConfirm();
@@ -80,12 +80,19 @@ namespace CafeTowerDefense
         /// <summary>남겨 둔 음료를 무료로 버리기 전에 확인</summary>
         void AskDemolish(MenuTower t)
         {
-            string body = $"{t.Stats.Name}을(를) 버리면 되돌릴 수 없어요.\n코인은 들지 않고, 자리는 빈 칸이 돼요.";
+            string n = t.Stats.Name;
+            string body = L.T($"{n}을(를) 버리면 되돌릴 수 없어요.\n코인은 들지 않고, 자리는 빈 칸이 돼요.",
+                $"Discarding {n} can't be undone.\nIt's free, and the tile becomes empty.",
+                $"丢弃{n}后无法恢复。\n不花金币，位置会变成空格。",
+                $"{n}を捨てると元に戻せません。\nコインはかからず、場所は空きマスになります。");
             if (t.Signature == SignatureMenu.InstaTea)
-                body += "\n" + Theme.Paint("전설 메뉴예요! 다시 나올 확률은 0.00001%예요.", Theme.Red);
+                body += "\n" + Theme.Paint(L.T("전설 메뉴예요! 다시 나올 확률은 0.00001%예요.", "It's a legendary menu! The chance of seeing it again is 0.00001%.",
+                    "这是传说菜单！再次出现的概率只有0.00001%。", "伝説メニューです！再び出る確率は0.00001%です。"), Theme.Red);
             else if (t.Signature.HasValue)
-                body += "\n" + Theme.Paint("시그니처 메뉴와 강화 단계가 모두 사라져요.", Theme.Red);
-            AskConfirm("정말 버릴까요?", body, "버리기", () => G.Demolish(t.Cell));
+                body += "\n" + Theme.Paint(L.T("시그니처 메뉴와 강화 단계가 모두 사라져요.", "The signature menu and all its upgrades will be lost.",
+                    "招牌菜单和强化等级都会消失。", "シグネチャーメニューと強化段階がすべて消えます。"), Theme.Red);
+            AskConfirm(L.T("정말 버릴까요?", "Really discard?", "真的要丢弃吗？", "本当に捨てますか？"), body,
+                L.T("버리기", "Discard", "丢弃", "捨てる"), () => G.Demolish(t.Cell));
         }
     }
 }

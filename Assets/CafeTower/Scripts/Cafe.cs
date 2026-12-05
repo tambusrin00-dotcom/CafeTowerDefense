@@ -283,6 +283,8 @@ namespace CafeTowerDefense
         public Cell? MovingFrom { get; private set; }
         public string Message { get; private set; } = "";
         public float MessageTimer { get; private set; }
+
+        static string BlockedPathMessage => L.T("벌레의 길을 완전히 막을 수는 없어요!", "You can't fully block the pests' path!", "不能完全堵住虫子的路！", "虫の通り道を完全にふさぐことはできません！");
         public WaveInfo CurrentWave { get; private set; }
         /// <summary>애니메이션용 누적 게임 시간</summary>
         public float Time { get; private set; }
@@ -384,7 +386,7 @@ namespace CafeTowerDefense
             MovingFrom = null;
             State = GameState.BuildPlace;
             RecalcPath();
-            ShowMessage("빈 칸을 눌러 음료 5잔을 놓으세요");
+            ShowMessage(L.T("빈 칸을 눌러 음료 5잔을 놓으세요", "Tap empty tiles to place 5 drinks", "点击空格放置5杯饮品", "空きマスをタップしてドリンクを5杯置いてください"));
         }
 
         // ------------------------------------------------------------------ 이어하기 (저장 / 불러오기)
@@ -491,12 +493,14 @@ namespace CafeTowerDefense
             if (st == GameState.Wave)
             {
                 StartWave();
-                ShowMessage($"이어서 영업해요 · 웨이브 {Wave}를 처음부터 다시 막아요");
+                ShowMessage(L.T($"이어서 영업해요 · 웨이브 {Wave}를 처음부터 다시 막아요", $"Welcome back · Wave {Wave} restarts from the beginning", $"继续营业 · 第{Wave}波从头开始", $"営業再開 · ウェーブ {Wave} を最初からやり直します"));
             }
             else
             {
                 State = st == GameState.BuildChoose && RoundDrinks.Count >= DrinksPerRound ? GameState.BuildChoose : GameState.BuildPlace;
-                ShowMessage(State == GameState.BuildChoose ? "이어서 영업해요 · 남길 음료 한 잔을 골라주세요" : "이어서 영업해요 · 음료를 놓으세요");
+                ShowMessage(State == GameState.BuildChoose
+                    ? L.T("이어서 영업해요 · 남길 음료 한 잔을 골라주세요", "Welcome back · Choose one drink to keep", "继续营业 · 请选择要保留的一杯饮品", "営業再開 · 残すドリンクを1杯選んでください")
+                    : L.T("이어서 영업해요 · 음료를 놓으세요", "Welcome back · Place your drinks", "继续营业 · 请放置饮品", "営業再開 · ドリンクを置いてください"));
                 Touch();
             }
             return true;
@@ -594,7 +598,7 @@ namespace CafeTowerDefense
             {
                 if (!CanBuild(c))
                 {
-                    ShowMessage("벌레의 길을 완전히 막을 수는 없어요!");
+                    ShowMessage(BlockedPathMessage);
                     return false;
                 }
                 PlaceDrink(c);
@@ -619,7 +623,7 @@ namespace CafeTowerDefense
             if (!CanStartMove(c)) return;
             MovingFrom = c;
             Selected = c;
-            ShowMessage("옮길 칸을 누르세요 · 음료/빈 컵을 누르면 자리를 바꿔요");
+            ShowMessage(L.T("옮길 칸을 누르세요 · 음료/빈 컵을 누르면 자리를 바꿔요", "Tap where to move · Tap a drink/empty cup to swap", "点击要移动到的格子 · 点击饮品/空杯可交换位置", "移動先をタップ · ドリンク/空きカップをタップで入れ替え"));
             Touch();
         }
 
@@ -648,20 +652,20 @@ namespace CafeTowerDefense
             if (target == from)
             {
                 CancelMove();
-                ShowMessage("자리 옮기기를 취소했어요");
+                ShowMessage(L.T("자리 옮기기를 취소했어요", "Move canceled", "已取消移动", "移動をキャンセルしました"));
                 return true;
             }
             if (Coins < MoveCost)
             {
                 MovingFrom = null;
-                ShowMessage("코인이 부족해요");
+                ShowMessage(L.T("코인이 부족해요", "Not enough coins", "金币不足", "コインが足りません"));
                 Touch();
                 return false;
             }
             switch (cells[target.X, target.Y])
             {
                 case CellType.Waypoint:
-                    ShowMessage("체크포인트에는 놓을 수 없어요");
+                    ShowMessage(L.T("체크포인트에는 놓을 수 없어요", "You can't place on a checkpoint", "检查点上不能放置", "チェックポイントには置けません"));
                     return false;
                 case CellType.Empty:
                     cells[from.X, from.Y] = CellType.Empty;
@@ -670,7 +674,7 @@ namespace CafeTowerDefense
                     {
                         cells[from.X, from.Y] = CellType.Menu;
                         cells[target.X, target.Y] = CellType.Empty;
-                        ShowMessage("벌레의 길을 완전히 막을 수는 없어요!");
+                        ShowMessage(BlockedPathMessage);
                         return false;
                     }
                     towers[from.X, from.Y] = null;
@@ -682,7 +686,7 @@ namespace CafeTowerDefense
                     // 상대가 시그니처 메뉴이면 그 음료도 이동한 것으로 침 (시그니처 메뉴은 1번만 이동)
                     if (other.Signature.HasValue && other.Moved)
                     {
-                        ShowMessage($"{other.Stats.Name}은(는) 이미 옮겨서 자리를 바꿀 수 없어요");
+                        ShowMessage(L.T($"{other.Stats.Name}은(는) 이미 옮겨서 자리를 바꿀 수 없어요", $"{other.Stats.Name} has already moved and can't swap", $"{other.Stats.Name}已经移动过，不能交换位置", $"{other.Stats.Name}はすでに移動済みのため入れ替えできません"));
                         return false;
                     }
                     towers[target.X, target.Y] = t;
@@ -704,7 +708,7 @@ namespace CafeTowerDefense
             MovingFrom = null;
             Selected = target;
             RecalcPath();
-            ShowMessage($"자리를 옮겼어요 (-{MoveCost}코인)");
+            ShowMessage(L.T($"자리를 옮겼어요 (-{MoveCost}코인)", $"Moved (-{MoveCost} coins)", $"已移动（-{MoveCost}金币）", $"移動しました（-{MoveCost}コイン）"));
             return true;
         }
 
@@ -735,9 +739,9 @@ namespace CafeTowerDefense
             {
                 State = GameState.BuildChoose;
                 Selected = null;
-                ShowMessage("남길 음료 한 잔을 골라주세요");
+                ShowMessage(L.T("남길 음료 한 잔을 골라주세요", "Choose one drink to keep", "请选择要保留的一杯饮品", "残すドリンクを1杯選んでください"));
             }
-            if (insta) ShowMessage("전설 메뉴 등장! 인스타 감성 티를 꼭 남기세요");
+            if (insta) ShowMessage(L.T($"전설 메뉴 등장! {SignatureMenu.InstaTea.Label()}를 꼭 남기세요", $"A legendary menu appeared! Be sure to keep the {SignatureMenu.InstaTea.Label()}", $"传说菜单出现！一定要保留{SignatureMenu.InstaTea.Label()}", $"伝説メニュー登場！{SignatureMenu.InstaTea.Label()}を必ず残しましょう"));
             RecalcPath();
             return t;
         }
@@ -756,7 +760,7 @@ namespace CafeTowerDefense
             cells[c.X, c.Y] = CellType.Empty;
             if (Selected == c) Selected = null;
             if (MovingFrom == c) MovingFrom = null;
-            ShowMessage($"{t.Stats.Name}을(를) 버렸어요");
+            ShowMessage(L.T($"{t.Stats.Name}을(를) 버렸어요", $"Discarded {t.Stats.Name}", $"已丢弃{t.Stats.Name}", $"{t.Stats.Name}を捨てました"));
             RecalcPath();
         }
 
@@ -843,7 +847,7 @@ namespace CafeTowerDefense
             foreach (var p in parts)
                 if (p != t && !RoundDrinks.Contains(p)) SetEmptyCup(p.Cell); // 이미 남긴 재료는 빈 컵이 됨
             t.SetMenu(t.Flavor, t.Grade, r.Result);
-            ShowMessage($"시그니처 메뉴 완성: {t.Stats.Name}");
+            ShowMessage(L.T($"시그니처 메뉴 완성: {t.Stats.Name}", $"Signature menu complete: {t.Stats.Name}", $"招牌菜单完成：{t.Stats.Name}", $"シグネチャーメニュー完成：{t.Stats.Name}"));
             FinishRound(t);
         }
 
@@ -891,7 +895,7 @@ namespace CafeTowerDefense
             dessert.SignatureLevel = level;
             dessert.Refresh();
             Selected = dessert.Cell;
-            ShowMessage($"세트 메뉴 완성: {dessert.Stats.Name}");
+            ShowMessage(L.T($"세트 메뉴 완성: {dessert.Stats.Name}", $"Set menu complete: {dessert.Stats.Name}", $"套餐完成：{dessert.Stats.Name}", $"セットメニュー完成：{dessert.Stats.Name}"));
             RecalcPath();
             StartWave();
         }
@@ -941,7 +945,7 @@ namespace CafeTowerDefense
             t.SignatureLevel = level;
             t.Refresh();
             Selected = t.Cell;
-            ShowMessage($"코스 메뉴 완성: {t.Stats.Name}");
+            ShowMessage(L.T($"코스 메뉴 완성: {t.Stats.Name}", $"Course menu complete: {t.Stats.Name}", $"全餐完成：{t.Stats.Name}", $"コースメニュー完成：{t.Stats.Name}"));
             RecalcPath();
         }
 
@@ -993,7 +997,7 @@ namespace CafeTowerDefense
             MovingFrom = null;
             Selected = null;
             StartWave();
-            ShowMessage($"배치 패스! 모든 음료 공격력 +{DamageBonusPercent:0.##}%");
+            ShowMessage(L.T($"배치 패스! 모든 음료 공격력 +{DamageBonusPercent:0.##}%", $"Round passed! All drinks' attack +{DamageBonusPercent:0.##}%", $"跳过放置！所有饮品攻击力 +{DamageBonusPercent:0.##}%", $"配置パス！全ドリンクの攻撃力 +{DamageBonusPercent:0.##}%"));
         }
 
         public void UpgradeSignature(MenuTower t)
@@ -1014,7 +1018,7 @@ namespace CafeTowerDefense
             if (Coins < cost) return;
             Coins -= cost;
             BaristaLevel++;
-            ShowMessage($"바리스타 레벨 {BaristaLevel}");
+            ShowMessage(L.T($"바리스타 레벨 {BaristaLevel}", $"Barista level {BaristaLevel}", $"咖啡师等级 {BaristaLevel}", $"バリスタレベル {BaristaLevel}"));
             Touch();
         }
 
@@ -1036,19 +1040,19 @@ namespace CafeTowerDefense
         {
             // 최종 보스는 도착하면 바로 영업 종료 (놓치고 승리하는 일이 없도록)
             if (w >= MaxWave)
-                return new WaveInfo { Count = 1, Hp = FinalBossHp(), Speed = 1.1f, Interval = 1f, Bounty = 20 + w, Leak = 9999, Boss = true, Label = "최종 보스 생쥐 대왕" };
+                return new WaveInfo { Count = 1, Hp = FinalBossHp(), Speed = 1.1f, Interval = 1f, Bounty = 20 + w, Leak = 9999, Boss = true, Label = L.T("최종 보스 생쥐 대왕", "Final Boss: Mouse King", "最终BOSS 鼠大王", "最終ボス ネズミ大王") };
 
             // 체력은 라운드마다 21%씩 오르고, 5의 배수 라운드에서는 상승폭이 2배(42%)가 됨
             int doubled = w / 5;
             double hp = 15.0 * System.Math.Pow(1.21, w - 1 - doubled) * System.Math.Pow(1.42, doubled) + 4.0 * w;
             int bounty = 1 + w / 4;
             if (w % 10 == 0)
-                return new WaveInfo { Count = 1, Hp = hp * 8, Speed = 1.1f, Interval = 1f, Bounty = 20 + w, Leak = 5, Boss = true, Label = "생쥐 대장" };
+                return new WaveInfo { Count = 1, Hp = hp * 8, Speed = 1.1f, Interval = 1f, Bounty = 20 + w, Leak = 5, Boss = true, Label = L.T("생쥐 대장", "Mouse Captain", "鼠队长", "ネズミ隊長") };
             if (w % 4 == 0)
-                return new WaveInfo { Count = 10, Hp = hp * 0.8, Speed = 1.6f, Interval = 1f, Bounty = bounty, Leak = 1, Flying = true, Label = "파리 떼 (동선 무시)" };
+                return new WaveInfo { Count = 10, Hp = hp * 0.8, Speed = 1.6f, Interval = 1f, Bounty = bounty, Leak = 1, Flying = true, Label = L.T("파리 떼 (동선 무시)", "Flies (ignore the path)", "苍蝇群（无视路线）", "ハエの群れ（経路無視）") };
             if (w % 5 == 3)
-                return new WaveInfo { Count = 10, Hp = hp * 0.7, Speed = 1.6f * 1.7f, Interval = 0.6f, Bounty = bounty, Leak = 1, Fast = true, Label = "바퀴벌레" };
-            return new WaveInfo { Count = 10, Hp = hp, Speed = 1.6f, Interval = 1f, Bounty = bounty, Leak = 1, Label = "개미 떼" };
+                return new WaveInfo { Count = 10, Hp = hp * 0.7, Speed = 1.6f * 1.7f, Interval = 0.6f, Bounty = bounty, Leak = 1, Fast = true, Label = L.T("바퀴벌레", "Cockroaches", "蟑螂", "ゴキブリ") };
+            return new WaveInfo { Count = 10, Hp = hp, Speed = 1.6f, Interval = 1f, Bounty = bounty, Leak = 1, Label = L.T("개미 떼", "Ants", "蚁群", "アリの群れ") };
         }
 
         void StartWave()
@@ -1058,7 +1062,7 @@ namespace CafeTowerDefense
             toSpawn = CurrentWave.Count;
             spawnTimer = 0.3f;
             State = GameState.Wave;
-            ShowMessage($"웨이브 {Wave} - {CurrentWave.Label}");
+            ShowMessage(L.T($"웨이브 {Wave} - {CurrentWave.Label}", $"Wave {Wave} - {CurrentWave.Label}", $"第{Wave}波 - {CurrentWave.Label}", $"ウェーブ {Wave} - {CurrentWave.Label}"));
             Touch();
         }
 
@@ -1077,13 +1081,13 @@ namespace CafeTowerDefense
             if (Wave >= MaxWave)
             {
                 State = GameState.Victory;
-                ShowMessage("모든 벌레를 막아냈어요! 카페 영업 성공!");
+                ShowMessage(L.T("모든 벌레를 막아냈어요! 카페 영업 성공!", "You stopped every pest! The café is a success!", "挡住了所有虫子！咖啡馆营业成功！", "すべての虫を防ぎました！カフェ営業成功！"));
                 Touch();
                 return;
             }
             Wave++;
             State = GameState.BuildPlace;
-            ShowMessage($"웨이브 클리어! +{bonus}코인 · 음료 5잔을 놓으세요");
+            ShowMessage(L.T($"웨이브 클리어! +{bonus}코인 · 음료 5잔을 놓으세요", $"Wave clear! +{bonus} coins · Place 5 drinks", $"波次通过！+{bonus}金币 · 请放置5杯饮品", $"ウェーブクリア！+{bonus}コイン · ドリンクを5杯置いてください"));
             Touch();
         }
 
@@ -1097,7 +1101,7 @@ namespace CafeTowerDefense
             {
                 Desserts = 0;
                 State = GameState.GameOver;
-                ShowMessage("디저트를 모두 빼앗겼어요");
+                ShowMessage(L.T("디저트를 모두 빼앗겼어요", "All the desserts were stolen", "甜点全被抢走了", "デザートをすべて奪われました"));
                 Touch();
             }
         }

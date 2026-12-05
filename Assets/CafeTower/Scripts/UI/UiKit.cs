@@ -61,9 +61,18 @@ namespace CafeTowerDefense
         public static Sprite Round, RoundSm, Pill, Circle, Coin, Shadow, Cup, Cake, Bug;
         public static Texture2D Vignette;
 
+        static Lang fontLang;
+
         public static void Init()
         {
+            // 언어가 바뀌면 그 언어 글자가 잘 나오는 글꼴로 다시 고름
+            if (Font != null && fontLang != L.Current)
+            {
+                fontLang = L.Current;
+                Font = LoadFont();
+            }
             if (Font != null) return;
+            fontLang = L.Current;
             Font = LoadFont();
             Round = RoundedRect(48, 14f, 1f, 0f);
             RoundSm = RoundedRect(24, 7f, 1f, 0f);
@@ -105,14 +114,28 @@ namespace CafeTowerDefense
 
         // ------------------------------------------------------------------ 리소스
 
+        static readonly string[] KoreanFonts = { "Malgun Gothic", "맑은 고딕", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "NanumGothic" };
+        static readonly string[] ChineseFonts = { "Microsoft YaHei", "微软雅黑", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "SimHei" };
+        static readonly string[] JapaneseFonts = { "Yu Gothic UI", "Yu Gothic", "游ゴシック", "Meiryo", "メイリオ", "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "MS Gothic" };
+
+        /// <summary>현재 언어 글꼴을 먼저, 나머지 한·중·일 글꼴을 대체 글꼴로 이어 붙임 (어떤 글자든 빠지지 않게)</summary>
         static Font LoadFont()
         {
-            string[] wanted = { "Malgun Gothic", "맑은 고딕", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "NanumGothic" };
+            string[][] order;
+            switch (L.Current)
+            {
+                case Lang.Zh: order = new[] { ChineseFonts, KoreanFonts, JapaneseFonts }; break;
+                case Lang.Ja: order = new[] { JapaneseFonts, KoreanFonts, ChineseFonts }; break;
+                default: order = new[] { KoreanFonts, JapaneseFonts, ChineseFonts }; break;
+            }
             try
             {
                 var installed = new HashSet<string>(Font.GetOSInstalledFontNames());
-                foreach (var name in wanted)
-                    if (installed.Contains(name)) return Font.CreateDynamicFontFromOSFont(name, 32);
+                var found = new List<string>();
+                foreach (var list in order)
+                foreach (var name in list)
+                    if (installed.Contains(name) && !found.Contains(name)) found.Add(name);
+                if (found.Count > 0) return Font.CreateDynamicFontFromOSFont(found.ToArray(), 32);
             }
             catch (Exception)
             {

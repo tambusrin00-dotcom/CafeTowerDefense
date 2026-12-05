@@ -10,14 +10,43 @@ namespace CafeTowerDefense
 
         public static string BuildText(RunRecord r)
         {
-            string progress = r.Victory ? "최종 보스 격파!" : $"{r.Wave} 웨이브 도달";
-            return "☕ 카페 타워 디펜스 내 1등 기록\n\n" +
-                   $"🏆 {progress}\n" +
-                   $"⚔️ 보스 피해 {RunRecords.FormatNumber(r.BossDamage)}\n" +
-                   $"⏱️ 보스 시간 {RunRecords.FormatTime(r.BossTime)} · 총 시간 {RunRecords.FormatTime(r.TotalTime)}\n" +
-                   $"🍰 남은 디저트 {r.Desserts} · 🪙 코인 {RunRecords.FormatNumber(r.Coins)}\n\n" +
-                   "이 기록, 깰 수 있어요?\n" +
-                   $"👉 {StoreUrl}";
+            string dmg = RunRecords.FormatNumber(r.BossDamage), coins = RunRecords.FormatNumber(r.Coins);
+            string bt = RunRecords.FormatTime(r.BossTime), tt = RunRecords.FormatTime(r.TotalTime);
+            switch (L.Current)
+            {
+                case Lang.En:
+                    return "☕ My best record in Cafe Tower Defense\n\n" +
+                           $"🏆 {(r.Victory ? "Final boss defeated!" : $"Reached wave {r.Wave}")}\n" +
+                           $"⚔️ Boss damage {dmg}\n" +
+                           $"⏱️ Boss time {bt} · Total time {tt}\n" +
+                           $"🍰 Desserts left {r.Desserts} · 🪙 Coins {coins}\n\n" +
+                           "Can you beat this record?\n" +
+                           $"👉 {StoreUrl}";
+                case Lang.Zh:
+                    return "☕ 我在咖啡塔防中的最佳记录\n\n" +
+                           $"🏆 {(r.Victory ? "击败最终BOSS！" : $"到达第{r.Wave}波")}\n" +
+                           $"⚔️ BOSS伤害 {dmg}\n" +
+                           $"⏱️ BOSS用时 {bt} · 总用时 {tt}\n" +
+                           $"🍰 剩余甜点 {r.Desserts} · 🪙 金币 {coins}\n\n" +
+                           "你能打破这个记录吗？\n" +
+                           $"👉 {StoreUrl}";
+                case Lang.Ja:
+                    return "☕ カフェタワーディフェンス 自己ベスト\n\n" +
+                           $"🏆 {(r.Victory ? "ラスボス撃破！" : $"ウェーブ {r.Wave} 到達")}\n" +
+                           $"⚔️ ボスダメージ {dmg}\n" +
+                           $"⏱️ ボス時間 {bt} · 総時間 {tt}\n" +
+                           $"🍰 残りのデザート {r.Desserts} · 🪙 コイン {coins}\n\n" +
+                           "この記録、超えられる？\n" +
+                           $"👉 {StoreUrl}";
+                default:
+                    return "☕ 카페 타워 디펜스 내 1등 기록\n\n" +
+                           $"🏆 {(r.Victory ? "최종 보스 격파!" : $"{r.Wave} 웨이브 도달")}\n" +
+                           $"⚔️ 보스 피해 {dmg}\n" +
+                           $"⏱️ 보스 시간 {bt} · 총 시간 {tt}\n" +
+                           $"🍰 남은 디저트 {r.Desserts} · 🪙 코인 {coins}\n\n" +
+                           "이 기록, 깰 수 있어요?\n" +
+                           $"👉 {StoreUrl}";
+            }
         }
 
         /// <returns>공유창을 열었으면 true, 대신 클립보드에 복사했으면 false</returns>
@@ -47,9 +76,10 @@ namespace CafeTowerDefense
             {
                 intent.Call<AndroidJavaObject>("setAction", intentClass.GetStatic<string>("ACTION_SEND")).Dispose();
                 intent.Call<AndroidJavaObject>("setType", "text/plain").Dispose();
-                intent.Call<AndroidJavaObject>("putExtra", intentClass.GetStatic<string>("EXTRA_SUBJECT"), "카페 타워 디펜스 1등 기록").Dispose();
+                intent.Call<AndroidJavaObject>("putExtra", intentClass.GetStatic<string>("EXTRA_SUBJECT"),
+                    L.T("카페 타워 디펜스 1등 기록", "My best Cafe Tower Defense record", "咖啡塔防最佳记录", "カフェタワーディフェンス 自己ベスト")).Dispose();
                 intent.Call<AndroidJavaObject>("putExtra", intentClass.GetStatic<string>("EXTRA_TEXT"), text).Dispose();
-                using (var chooser = intentClass.CallStatic<AndroidJavaObject>("createChooser", intent, "1등 기록 공유하기"))
+                using (var chooser = intentClass.CallStatic<AndroidJavaObject>("createChooser", intent, L.T("1등 기록 공유하기", "Share your best record", "分享最佳记录", "ベスト記録をシェア")))
                     UnityEngine.Android.AndroidApplication.currentActivity.Call("startActivity", chooser);
             }
         }

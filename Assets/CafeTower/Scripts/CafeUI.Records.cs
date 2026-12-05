@@ -9,7 +9,18 @@ namespace CafeTowerDefense
         const float AwningHeight = 62f;
 
         static readonly float[] RecordWeights = { 0.7f, 0.8f, 1.4f, 1.1f, 1.1f, 0.8f, 1f };
-        static readonly string[] RecordHeads = { "순위", "웨이브", "보스 피해", "보스 시간", "총 시간", "디저트", "코인" };
+        static string[] RecordHeads => new[]
+        {
+            L.T("순위", "Rank", "排名", "順位"), L.T("웨이브", "Wave", "波次", "ウェーブ"), BossDamageText, BossTimeText, TotalTimeText,
+            L.T("디저트", "Desserts", "甜点", "デザート"), L.T("코인", "Coins", "金币", "コイン"),
+        };
+        static string HallOfFameText => L.T("명예의 전당", "Hall of Fame", "名人堂", "殿堂入り");
+        static string ShareBestText => L.T("1등 공유", "Share #1", "分享第1名", "1位をシェア");
+        static string CopiedText => L.T("복사됨!", "Copied!", "已复制！", "コピー済み！");
+        static string RankOrderText => L.T("최종 보스 피해 → 웨이브 → 보스 시간 → 총 시간 → 디저트 → 코인",
+            "Final boss damage → Wave → Boss time → Total time → Desserts → Coins",
+            "最终BOSS伤害 → 波次 → BOSS用时 → 总用时 → 甜点 → 金币",
+            "ラスボスへのダメージ → ウェーブ → ボス時間 → 総時間 → デザート → コイン");
         static readonly Color Coral = MenuInfo.Argb(0xFFCF6A55);
         static readonly Color Silver = MenuInfo.Argb(0xFFD8DEE6);
         static readonly Color Bronze = MenuInfo.Argb(0xFFE0A070);
@@ -143,10 +154,10 @@ namespace CafeTowerDefense
             logoLayout.childForceExpandHeight = false;
             BuildMedallion(logoRow);
 
-            var line1 = Ui.Txt(left, "카페 타워", 74, Theme.Gold, true, TextAnchor.MiddleCenter);
+            var line1 = Ui.Txt(left, L.T("카페 타워", "Cafe Tower", "咖啡塔防", "カフェタワー"), 74, Theme.Gold, true, TextAnchor.MiddleCenter);
             line1.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Shadowed(line1, 0.6f, 4f);
-            var line2 = Ui.Txt(left, "디펜스", 62, Theme.Text, true, TextAnchor.MiddleCenter);
+            var line2 = Ui.Txt(left, L.T("디펜스", "Defense", "DEFENSE", "ディフェンス"), 62, Theme.Text, true, TextAnchor.MiddleCenter);
             line2.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Shadowed(line2, 0.6f, 3f);
 
@@ -160,16 +171,20 @@ namespace CafeTowerDefense
             Ui.Icon(deco, Ui.Circle, Coral, 12);
             DecoLine(deco);
 
-            Ui.Txt(left, "달콤한 디저트를 벌레로부터 지켜 주세요", 23, Theme.Dim, false, TextAnchor.MiddleCenter);
+            Ui.Txt(left, L.T("달콤한 디저트를 벌레로부터 지켜 주세요", "Protect the sweet desserts from pests", "保护香甜的甜点不被虫子抢走", "甘いデザートを虫から守ってください"),
+                23, Theme.Dim, false, TextAnchor.MiddleCenter);
             Ui.Gap(left, 18);
 
             // 버튼 자체는 눌림 효과를 쓰므로 바깥 묶음만 살짝 숨 쉬듯 커졌다 작아짐
             var holder = Ui.Column(left, 14);
             // 저장된 영업이 있을 때만 보이는 이어하기 버튼
-            var cont = Ui.Button(holder, "이어하기", Theme.BtnGold, ContinueFromTitle, null, 32, 88);
-            cont.DynLabel = () => app.SavedGame != null ? $"이어하기  ·  웨이브 {app.SavedGame.Wave}" : "이어하기";
-            Ui.Button(holder, "영업 시작", Theme.BtnGreen, StartFromTitle, null, 38, 100).DynLabel =
-                () => app.SavedGame != null ? "새 영업 시작" : "영업 시작";
+            string contText = L.T("이어하기", "Continue", "继续", "続きから");
+            var cont = Ui.Button(holder, contText, Theme.BtnGold, ContinueFromTitle, null, 32, 88);
+            cont.DynLabel = () => app.SavedGame != null ? $"{contText}  ·  {WaveText(app.SavedGame.Wave)}" : contText;
+            string startText = L.T("영업 시작", "Open the Café", "开始营业", "営業開始");
+            string newStartText = L.T("새 영업 시작", "New Game", "重新开始营业", "新しく営業開始");
+            Ui.Button(holder, startText, Theme.BtnGreen, StartFromTitle, null, 38, 100).DynLabel =
+                () => app.SavedGame != null ? newStartText : startText;
             UiTicker.Attach(holder, () =>
             {
                 bool hasSave = app.SavedGame != null;
@@ -177,6 +192,21 @@ namespace CafeTowerDefense
                 float s = 1f + (Mathf.Sin(Time.unscaledTime * 2.4f) * 0.5f + 0.5f) * 0.03f;
                 holder.localScale = new Vector3(s, s, 1f);
             });
+
+            BuildLanguagePicker(left);
+        }
+
+        /// <summary>언어 선택 (한국어 · English · 中文 · 日本語). 고르면 화면 전체를 그 언어로 다시 만듦.</summary>
+        void BuildLanguagePicker(Transform parent)
+        {
+            Ui.Gap(parent, 6);
+            var row = Ui.Row(parent, 8, 46, true);
+            foreach (var lang in L.All)
+            {
+                var l = lang;
+                var b = Ui.Button(row, L.NativeNames[(int)l], Theme.BtnNeutral, () => app.SetLanguage(l), null, 19, 46);
+                b.DynColor = () => L.Current == l ? Theme.BtnTeal : Theme.BtnNeutral;
+            }
         }
 
         static void DecoLine(Transform parent)
@@ -244,22 +274,24 @@ namespace CafeTowerDefense
             var top = Ui.Row(card.transform, 12, 50);
             top.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             Ui.Icon(top, Ui.Coin, Theme.Gold, 40);
-            var head = Ui.Txt(top, "명예의 전당", 36, Theme.Gold, true);
+            var head = Ui.Txt(top, HallOfFameText, 36, Theme.Gold, true);
             head.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Spacer(top);
             Ui.Tag(top, "TOP 10", Coral, Color.white, 20);
-            var share = Ui.Button(top, "1등 공유", Theme.BtnTeal, ShareBest, () => app.Records.Items.Count > 0, 21, 46);
-            share.DynLabel = () => Time.unscaledTime < shareCopiedUntil ? "복사됨!" : "1등 공유";
+            string shareText = ShareBestText, copied = CopiedText;
+            var share = Ui.Button(top, shareText, Theme.BtnTeal, ShareBest, () => app.Records.Items.Count > 0, 21, 46);
+            share.DynLabel = () => Time.unscaledTime < shareCopiedUntil ? copied : shareText;
             Ui.LE(share, prefW: 150, minW: 150);
 
-            Ui.Txt(card.transform, "최종 보스 피해 → 웨이브 → 보스 시간 → 총 시간 → 디저트 → 코인", 18, Theme.Hint);
+            Ui.Txt(card.transform, RankOrderText, 18, Theme.Hint);
             Ui.Divider(card.transform);
 
             var heads = Ui.RT("RecordHead", card.transform);
             var headLayout = Ui.H(heads.gameObject, Ui.Pad(14, 14, 0, 0), 8);
             headLayout.childForceExpandHeight = true;
             Ui.LE(heads, prefH: 34, minH: 34, flexH: 0);
-            for (int i = 0; i < RecordHeads.Length; i++) RecordCell(heads, RecordHeads[i], i, 19, Theme.Dim, true);
+            var recordHeads = RecordHeads;
+            for (int i = 0; i < recordHeads.Length; i++) RecordCell(heads, recordHeads[i], i, 19, Theme.Dim, true);
 
             recordList = Ui.Column(card.transform, 6);
             Ui.LE(recordList, flexH: 1);
@@ -307,7 +339,7 @@ namespace CafeTowerDefense
                     o.effectDistance = new Vector2(2f, -2f);
                 }
 
-                if (isLive) RecordCell(row.transform, $"지금 {i + 1}", 0, 23, Theme.Teal, true);
+                if (isLive) RecordCell(row.transform, L.T("지금", "Now", "当前", "今") + $" {i + 1}", 0, 23, Theme.Teal, true);
                 else if (r != null && i < 3) RankMedal(row.transform, i + 1, medal);
                 else RecordCell(row.transform, latest ? $"★ {i + 1}" : $"{i + 1}", 0, 25, r != null ? Theme.Dim : Theme.Hint, true);
 
@@ -315,7 +347,7 @@ namespace CafeTowerDefense
                     ? new[] { "—", "—", "—", "—", "—", "—" }
                     : new[]
                     {
-                        r.Victory ? "완주" : $"{r.Wave}",
+                        r.Victory ? L.T("완주", "Clear", "通关", "完走") : $"{r.Wave}",
                         RunRecords.FormatNumber(r.BossDamage),
                         RunRecords.FormatTime(r.BossTime),
                         RunRecords.FormatTime(r.TotalTime),
@@ -338,8 +370,9 @@ namespace CafeTowerDefense
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childForceExpandHeight = false;
             Ui.Icon(iconRow, Ui.Cake, Theme.Alpha(Theme.Gold, 0.6f), 100);
-            Ui.Txt(box, "아직 기록이 없어요", 34, Theme.Text, true, TextAnchor.MiddleCenter);
-            Ui.Txt(box, "첫 영업을 시작해서 명예의 전당에 이름을 올려 보세요", 22, Theme.Dim, false, TextAnchor.MiddleCenter);
+            Ui.Txt(box, L.T("아직 기록이 없어요", "No records yet", "还没有记录", "まだ記録がありません"), 34, Theme.Text, true, TextAnchor.MiddleCenter);
+            Ui.Txt(box, L.T("첫 영업을 시작해서 명예의 전당에 이름을 올려 보세요", "Open your café and make it into the Hall of Fame",
+                "开始第一次营业，登上名人堂吧", "最初の営業を始めて殿堂入りを目指しましょう"), 22, Theme.Dim, false, TextAnchor.MiddleCenter);
         }
 
         static void RankMedal(Transform row, int rank, Color color)
@@ -375,9 +408,11 @@ namespace CafeTowerDefense
         {
             if (app.SavedGame != null)
             {
-                AskConfirm("새 영업을 시작할까요?",
-                    $"저장된 영업(웨이브 {app.SavedGame.Wave})은 지워지고 처음부터 시작해요.",
-                    "새로 시작", BeginFromTitle);
+                int w = app.SavedGame.Wave;
+                AskConfirm(L.T("새 영업을 시작할까요?", "Start a new game?", "要重新开始营业吗？", "新しく営業を始めますか？"),
+                    L.T($"저장된 영업(웨이브 {w})은 지워지고 처음부터 시작해요.", $"Your saved game (wave {w}) will be deleted and you'll start over.",
+                        $"已保存的营业（第{w}波）将被删除并从头开始。", $"保存された営業（ウェーブ {w}）は消えて最初から始まります。"),
+                    L.T("새로 시작", "Start Over", "重新开始", "最初から"), BeginFromTitle);
                 return;
             }
             BeginFromTitle();
