@@ -81,6 +81,13 @@ namespace CafeTowerDefense
             Refresh();
         }
 
+        internal void Relabel()
+        {
+            var fresh = Signature.HasValue ? MenuDB.SignatureStats(Signature.Value, SignatureLevel) : MenuDB.FlavorStats(Flavor, Grade);
+            Stats.Name = fresh.Name;
+            Stats.Desc = fresh.Desc;
+        }
+
         internal void Refresh()
         {
             Stats = Signature.HasValue ? MenuDB.SignatureStats(Signature.Value, SignatureLevel) : MenuDB.FlavorStats(Flavor, Grade);
@@ -317,6 +324,12 @@ namespace CafeTowerDefense
         public event Action<MenuTower, float, float> Impact;
         /// <summary>떠오르는 피해 숫자용: (맞은 벌레, 실제 피해, 치명타 여부). 직접 맞은 공격만 (범위·지속 피해 제외)</summary>
         public event Action<Pest, float, bool> DamageShown;
+        /// <summary>음료가 공격을 시작함 (효과음용)</summary>
+        public event Action<MenuTower> Fired;
+        /// <summary>새 음료를 게임판에 놓음 (효과음용)</summary>
+        public event Action<MenuTower> Placed;
+        /// <summary>조합으로 메뉴가 완성됨: 시그니처·세트·코스·블렌딩 (효과음용)</summary>
+        public event Action<MenuTower> MenuMade;
 
         public int RemainingEnemies => Pests.Count + toSpawn;
         public bool IsBuildState => State == GameState.BuildPlace || State == GameState.BuildChoose;
@@ -332,6 +345,50 @@ namespace CafeTowerDefense
 
         public CellType CellTypeAt(Cell c) => cells[c.X, c.Y];
         public MenuTower TowerAt(Cell c) => towers[c.X, c.Y];
+
+        /// <summary>언어를 바꾼 뒤 게임판의 메뉴 이름·설명과 웨이브 이름을 새 언어로 바꿈 (능력치는 그대로)</summary>
+        public void Relabel()
+        {
+            foreach (var t in towers) t?.Relabel();
+            foreach (var t in RoundDrinks) t.Relabel();
+            if (CurrentWave != null) CurrentWave.Label = WaveInfoFor(Wave).Label;
+            ClearMessage();
+            Version++;
+        }
+
+        internal void ClearMessage()
+        {
+            Message = "";
+            MessageTimer = 0f;
+        }
+
+        // ------------------------------------------------------------------ 스토어 스크린샷용 판 꾸미기 (CafeApp.StoreShots)
+
+        /// <summary>빈 칸에 빈 컵을 바로 놓음. 길이 막히면 놓지 않고 false.</summary>
+        internal bool StageCup(Cell c)
+        {
+            if (!CanBuild(c)) return false;
+            cells[c.X, c.Y] = CellType.EmptyCup;
+            RecalcPath();
+            return true;
+        }
+
+        internal void StageClear(Cell c)
+        {
+            cells[c.X, c.Y] = CellType.Empty;
+            towers[c.X, c.Y] = null;
+            RecalcPath();
+        }
+
+        /// <summary>빈 컵 자리를 남겨 둔 메뉴로 바꿈 (길은 그대로)</summary>
+        internal void StageMenu(MenuTower t)
+        {
+            t.Kept = true;
+            t.Refresh();
+            cells[t.Cell.X, t.Cell.Y] = CellType.Menu;
+            towers[t.Cell.X, t.Cell.Y] = t;
+            Touch();
+        }
         public static bool InBounds(Cell c) => c.X >= 0 && c.X < W && c.Y >= 0 && c.Y < H;
 
         void Touch()
@@ -743,6 +800,7 @@ namespace CafeTowerDefense
             }
             if (insta) ShowMessage(L.T($"전설 메뉴 등장! {SignatureMenu.InstaTea.Label()}를 꼭 남기세요", $"A legendary menu appeared! Be sure to keep the {SignatureMenu.InstaTea.Label()}", $"传说菜单出现！一定要保留{SignatureMenu.InstaTea.Label()}", $"伝説メニュー登場！{SignatureMenu.InstaTea.Label()}を必ず残しましょう"));
             RecalcPath();
+            Placed?.Invoke(t);
             return t;
         }
 
@@ -836,6 +894,7 @@ namespace CafeTowerDefense
         {
             if (!CanBlend(t, levels)) return;
             t.SetMenu(t.Flavor, (Grade)((int)t.Grade + levels), null);
+            MenuMade?.Invoke(t);
             FinishRound(t);
         }
 
@@ -848,6 +907,7 @@ namespace CafeTowerDefense
                 if (p != t && !RoundDrinks.Contains(p)) SetEmptyCup(p.Cell); // 이미 남긴 재료는 빈 컵이 됨
             t.SetMenu(t.Flavor, t.Grade, r.Result);
             ShowMessage(L.T($"시그니처 메뉴 완성: {t.Stats.Name}", $"Signature menu complete: {t.Stats.Name}", $"招牌菜单完成：{t.Stats.Name}", $"シグネチャーメニュー完成：{t.Stats.Name}"));
+            MenuMade?.Invoke(t);
             FinishRound(t);
         }
 
@@ -896,6 +956,7 @@ namespace CafeTowerDefense
             dessert.Refresh();
             Selected = dessert.Cell;
             ShowMessage(L.T($"세트 메뉴 완성: {dessert.Stats.Name}", $"Set menu complete: {dessert.Stats.Name}", $"套餐完成：{dessert.Stats.Name}", $"セットメニュー完成：{dessert.Stats.Name}"));
+            MenuMade?.Invoke(dessert);
             RecalcPath();
             StartWave();
         }
@@ -946,6 +1007,7 @@ namespace CafeTowerDefense
             t.Refresh();
             Selected = t.Cell;
             ShowMessage(L.T($"코스 메뉴 완성: {t.Stats.Name}", $"Course menu complete: {t.Stats.Name}", $"全餐完成：{t.Stats.Name}", $"コースメニュー完成：{t.Stats.Name}"));
+            MenuMade?.Invoke(t);
             RecalcPath();
         }
 
@@ -1235,6 +1297,7 @@ namespace CafeTowerDefense
                 Droplets.Add(new Droplet(t, targetBuf[i], tx, ty, dmg, crit));
             }
             t.Cooldown = s.Cooldown;
+            Fired?.Invoke(t);
         }
 
         void ApplyHit(MenuTower src, Pest target, float x, float y, float dmg, bool crit = false)

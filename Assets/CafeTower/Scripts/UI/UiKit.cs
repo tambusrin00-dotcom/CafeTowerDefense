@@ -58,7 +58,7 @@ namespace CafeTowerDefense
     public static class Ui
     {
         public static Font Font;
-        public static Sprite Round, RoundSm, Pill, Circle, Coin, Shadow, Cup, Cake, Bug;
+        public static Sprite Round, RoundSm, Pill, Circle, Coin, Shadow, Cup, Cake, Bug, Gear;
         public static Texture2D Vignette;
 
         static Lang fontLang;
@@ -93,6 +93,14 @@ namespace CafeTowerDefense
                 bool handle = hd <= 0.12f && hd >= 0.04f && x > 0.4f;
                 bool saucer = y >= -0.9f && y <= -0.76f && Mathf.Abs(x + 0.1f) <= 0.85f;
                 return body || handle || saucer;
+            });
+            // 톱니바퀴 (옵션): 가운데 구멍 + 톱니 8개
+            Gear = Shape(64, (x, y) =>
+            {
+                float r = Mathf.Sqrt(x * x + y * y);
+                if (r < 0.3f) return false;
+                if (r <= 0.68f) return true;
+                return r <= 0.95f && Mathf.Cos(Mathf.Atan2(y, x) * 8f) > 0.3f;
             });
             // 케이크 조각 + 체리
             var cakePoly = new[] { new Vector2(-0.9f, -0.7f), new Vector2(0.9f, -0.7f), new Vector2(0.9f, 0.2f), new Vector2(-0.9f, 0.45f) };

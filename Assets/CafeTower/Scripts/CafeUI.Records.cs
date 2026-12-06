@@ -52,6 +52,7 @@ namespace CafeTowerDefense
             BuildTitleLogo(content);
             BuildRecordCard(content);
             RebuildRecords();
+            BuildTitleGear();
         }
 
         // ------------------------------------------------------------------ 배경
@@ -192,21 +193,6 @@ namespace CafeTowerDefense
                 float s = 1f + (Mathf.Sin(Time.unscaledTime * 2.4f) * 0.5f + 0.5f) * 0.03f;
                 holder.localScale = new Vector3(s, s, 1f);
             });
-
-            BuildLanguagePicker(left);
-        }
-
-        /// <summary>언어 선택 (한국어 · English · 中文 · 日本語). 고르면 화면 전체를 그 언어로 다시 만듦.</summary>
-        void BuildLanguagePicker(Transform parent)
-        {
-            Ui.Gap(parent, 6);
-            var row = Ui.Row(parent, 8, 46, true);
-            foreach (var lang in L.All)
-            {
-                var l = lang;
-                var b = Ui.Button(row, L.NativeNames[(int)l], Theme.BtnNeutral, () => app.SetLanguage(l), null, 19, 46);
-                b.DynColor = () => L.Current == l ? Theme.BtnTeal : Theme.BtnNeutral;
-            }
         }
 
         static void DecoLine(Transform parent)
@@ -435,6 +421,25 @@ namespace CafeTowerDefense
             lastGold = G.Coins;
             lastLives = G.Desserts;
             lastState = G.State;
+            bodySig = null;
+        }
+
+        /// <summary>스토어 스크린샷용: 시작 화면을 열거나, 지금 판 그대로 게임 화면으로 넘어감</summary>
+        internal void SetTitleForShots(bool show)
+        {
+            CloseOptions();
+            ShowRecipes = false;
+            ShowRanking = false;
+            if (show)
+            {
+                OpenTitle();
+                return;
+            }
+            titleRoot.SetActive(false);
+            lastGold = G.Coins;
+            lastLives = G.Desserts;
+            lastState = G.State;
+            bannerAge = 99f;
             bodySig = null;
         }
 

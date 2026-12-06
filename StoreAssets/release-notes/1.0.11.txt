@@ -1,0 +1,28 @@
+<ko-KR>
+• 효과음 추가: 터치·공격·치명타·음료 배치·적 처치 소리가 배경 음악과 어울리게 나요
+• 얼음은 얼음 소리, 음료는 따르는 소리, 조합 메뉴는 믹서기 소리, 빵은 오븐 완료 소리. 조합 메뉴마다 소리가 달라요
+• 톱니바퀴 옵션 버튼 추가: 배경 음악과 효과음의 켬/끔·음량, 언어를 한곳에서 설정해요
+• 게임 도중에도 언어를 바꿀 수 있어요
+• 옵션 창이 열려 있는 동안 게임이 잠시 멈춰요
+</ko-KR>
+<en-US>
+• New sound effects for taps, attacks, critical hits, placing drinks and defeating pests, tuned to match the music
+• Ice clinks, drinks pour, combo menus whir like a blender and breads ding like an oven, each combo with its own sound
+• New gear Options button: set music and sound effect on/off, volume and language in one place
+• You can now change the language in the middle of a game
+• The game pauses while the Options window is open
+</en-US>
+<zh-CN>
+• 新增音效：点击、攻击、暴击、放置饮品和击败害虫的声音，与背景音乐相协调
+• 冰块有冰块声，饮品有倒饮料声，组合菜单有搅拌机声，面包有烤箱完成声，每个组合菜单的声音都不同
+• 新增齿轮设置按钮：在一处设置背景音乐和音效的开关、音量以及语言
+• 游戏进行中也可以切换语言
+• 打开设置窗口时游戏会暂停
+</zh-CN>
+<ja-JP>
+• 効果音を追加：タップ・攻撃・クリティカル・ドリンク配置・害虫撃破の音がBGMに合わせて鳴ります
+• 氷は氷の音、ドリンクは注ぐ音、組み合わせメニューはミキサー音、パンはオーブン完了音。組み合わせメニューごとに違う音です
+• 歯車のオプションボタンを追加：BGMと効果音のON/OFF・音量、言語をまとめて設定できます
+• プレイ中でも言語を切り替えられます
+• オプション画面を開いている間はゲームが一時停止します
+</ja-JP>

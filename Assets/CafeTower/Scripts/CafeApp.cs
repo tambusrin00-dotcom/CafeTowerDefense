@@ -14,7 +14,7 @@ namespace CafeTowerDefense
     /// 게임 진입점. 씬에 아무것도 배치할 필요 없이, 플레이하면 자동으로 생성되어
     /// 카메라·조명·후처리·UI·보드를 모두 코드로 구성함.
     /// </summary>
-    public class CafeApp : MonoBehaviour
+    public partial class CafeApp : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -35,6 +35,7 @@ namespace CafeTowerDefense
 
         public RunRecords Records { get; private set; }
         public CafeMusic Music { get; private set; }
+        public CafeSfx Sfx { get; private set; }
         public SaveStore Saves { get; private set; }
         /// <summary>이어할 수 있는 저장된 영업 (없으면 null)</summary>
         public CafeSaveData SavedGame { get; private set; }
@@ -64,8 +65,9 @@ namespace CafeTowerDefense
             EnhancedTouchSupport.Enable(); // 두 손가락 확대/축소용 멀티터치
 
             Cafe = new Cafe();
-            Records = new RunRecords(System.IO.Path.Combine(Application.persistentDataPath, "records.json"));
-            Saves = new SaveStore(System.IO.Path.Combine(Application.persistentDataPath, "save.json"));
+            string dataDir = DataDir();
+            Records = new RunRecords(System.IO.Path.Combine(dataDir, "records.json"));
+            Saves = new SaveStore(System.IO.Path.Combine(dataDir, "save.json"));
             SavedGame = Saves.Load();
             SetupCamera();
             SetupLight();
@@ -73,7 +75,26 @@ namespace CafeTowerDefense
             SetupEventSystem();
             view = new CafeView(Cafe, transform);
             Music = new CafeMusic(gameObject);
+            Sfx = new CafeSfx(gameObject);
+            ButtonFx.Pressed = Sfx.Touch;
+            Cafe.Placed += Sfx.Place;
+            Cafe.MenuMade += Sfx.MenuMade;
+            Cafe.DamageShown += (e, dmg, crit) => { if (crit) Sfx.Crit(); };
+            Cafe.Fired += Sfx.Attack;
+            Cafe.Killed += (e, _) => Sfx.Kill(e);
             ui = new CafeUI(this, transform);
+            StartStoreShotsIfRequested();
+        }
+
+        /// <summary>기록·저장 파일 폴더. 스토어 스크린샷 모드에서는 실제 기록을 건드리지 않도록 따로 씀.</summary>
+        static string DataDir()
+        {
+            string dir = Application.persistentDataPath;
+            if (!StoreShotsRequested) return dir;
+            dir = System.IO.Path.Combine(dir, "storeshots");
+            if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, true);
+            System.IO.Directory.CreateDirectory(dir);
+            return dir;
         }
 
         public void SetSpeed(int s)
@@ -88,15 +109,19 @@ namespace CafeTowerDefense
         public void ClearLastRank() => LastRank = 0;
 
         /// <summary>
-        /// 언어를 바꾸고 UI를 새 언어로 다시 만듦. 시작 화면에서만 부르므로 게임판은 비어 있고,
-        /// 저장된 영업은 이어하기를 누를 때 새 언어 이름으로 다시 만들어짐.
+        /// 언어를 바꾸고 UI를 새 언어로 다시 만듦 (옵션 창에서 호출, 게임 중에도 가능).
+        /// 게임판의 메뉴 이름도 새 언어로 바꾸고, 시작 화면/게임 화면과 패널 상태, 열린 옵션 창은 그대로 유지.
         /// </summary>
         public void SetLanguage(Lang lang)
         {
             if (lang == L.Current) return;
+            bool inGame = !ui.ShowTitle;
+            bool panel = ui.PanelVisible;
             L.Set(lang);
+            Cafe.Relabel();
             ui.Dispose();
             ui = new CafeUI(this, transform);
+            ui.RestoreAfterLanguageChange(inGame, panel);
         }
 
         // ------------------------------------------------------------------ 이어하기
@@ -252,7 +277,7 @@ namespace CafeTowerDefense
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             Music.Update();
-            float gameDt = ui.ShowTitle ? 0f : dt * Speed;
+            float gameDt = ui.ShowTitle || ui.ShowOptions ? 0f : dt * Speed; // 옵션 창이 열려 있으면 멈춤
             Cafe.Update(gameDt);
             SaveRecordIfEnded();
             AutoSave(false);
@@ -409,6 +434,12 @@ namespace CafeTowerDefense
 
         void HandleInput(float dt)
         {
+            if (ui.ShowOptions && !ui.ShowConfirm)
+            {
+                hoverCell = null;
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ui.CloseOptions();
+                return;
+            }
             if (ui.ShowTitle)
             {
                 hoverCell = null;
@@ -610,7 +641,9 @@ namespace CafeTowerDefense
             {
                 flashCell = cell;
                 flashTime = 0.6f;
+                Sfx.Deny();
             }
+            else Sfx.Touch(); // 음료를 놓았으면 배치음이 대신 남
         }
     }
 }

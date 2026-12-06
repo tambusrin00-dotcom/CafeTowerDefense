@@ -31,7 +31,7 @@ namespace CafeTowerDefense
         public void TogglePanel() => PanelVisible = !PanelVisible;
 
         /// <summary>패널과 간략 버튼 열이 함께 쓰는 행동 목록</summary>
-        enum Act { Pause, Speed1, Speed2, Speed3, Recipes, ZoomIn, ZoomFit, ZoomOut, NewGame, Music, Ranking, TogglePanel }
+        enum Act { Pause, Speed1, Speed2, Speed3, Recipes, ZoomIn, ZoomFit, ZoomOut, NewGame, Options, Ranking, TogglePanel }
 
         readonly CafeApp app;
         Cafe G => app.Cafe;
@@ -179,6 +179,7 @@ namespace CafeTowerDefense
             BuildRecipes(boardArea);
             BuildRanking(boardArea);
             BuildTitle(ct);
+            BuildOptions(ct);
             BuildConfirm(ct);
         }
 
@@ -248,7 +249,7 @@ namespace CafeTowerDefense
             ActButton(row2, Act.Recipes, false, 54, 22).KeepFontSize();
             ActButton(row2, Act.Ranking, false, 54, 22).KeepFontSize();
             ActButton(row2, Act.NewGame, false, 54, 22).KeepFontSize();
-            ActButton(row2, Act.Music, false, 54, 22).KeepFontSize();
+            ActButton(row2, Act.Options, false, 54, 22);
 
             // 축소·전체 보기·확대: 글자(19)가 들어가는 높이
             var row3 = Ui.Row(panel, 8, 50, true);
@@ -301,7 +302,7 @@ namespace CafeTowerDefense
             ActButton(col, Act.Recipes, true, 46, 18);
             ActButton(col, Act.Ranking, true, 46, 18);
             ActButton(col, Act.NewGame, true, 46, 17);
-            ActButton(col, Act.Music, true, 46, 17);
+            ActButton(col, Act.Options, true, 46, 17);
         }
 
         void StatusLine(Transform parent, Sprite icon, Color color, System.Func<string> value)
@@ -403,18 +404,9 @@ namespace CafeTowerDefense
                     b.DynLabel = () => ShowRanking ? close : ranking;
                     break;
                 }
-                case Act.Music:
-                {
-                    string music = L.T("음악", "Music", "音乐", "音楽");
-                    string offShort = L.T("음악끔", "Muted", "静音", "消音");
-                    string on = L.T("음악 켬", "Music On", "音乐开", "音楽 ON"), off = L.T("음악 끔", "Music Off", "音乐关", "音楽 OFF");
-                    b = Ui.Button(parent, music, Theme.BtnNeutral, () => app.Music.Toggle(), null, font, height);
-                    b.DynLabel = compact
-                        ? (System.Func<string>)(() => app.Music.On ? music : offShort)
-                        : () => app.Music.On ? on : off;
-                    b.DynColor = () => app.Music.On ? Theme.BtnPurple : Theme.BtnNeutral;
+                case Act.Options:
+                    b = GearButton(parent, height, height * 0.62f);
                     break;
-                }
                 default: // TogglePanel
                     b = Ui.Button(parent, compact ? L.T("◀ 패널", "◀ Panel", "◀ 面板", "◀ パネル") : "▶", Theme.BtnTeal, TogglePanel, null, font, height);
                     break;
@@ -1089,6 +1081,7 @@ namespace CafeTowerDefense
             UpdateGameOver(dt);
             UpdateRecipes(dt);
             UpdateRanking(dt);
+            UpdateOptions(dt);
             UpdateConfirm(dt);
             UpdateFloaters(cam, dt);
             UpdateWaypointLabels(cam);

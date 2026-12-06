@@ -14,6 +14,9 @@ namespace CafeTowerDefense
     {
         public const float Lip = 5f;
 
+        /// <summary>활성 버튼을 누를 때마다 (터치 효과음)</summary>
+        public static Action Pressed;
+
         public Func<bool> Enabled;
         public Func<string> DynLabel;
         public Func<Color> DynColor;
@@ -89,7 +92,11 @@ namespace CafeTowerDefense
             down = false;
         }
 
-        public void OnPointerDown(PointerEventData e) => down = true;
+        public void OnPointerDown(PointerEventData e)
+        {
+            down = true;
+            if (Interactable) Pressed?.Invoke();
+        }
         public void OnPointerUp(PointerEventData e) => down = false;
     }
 }
