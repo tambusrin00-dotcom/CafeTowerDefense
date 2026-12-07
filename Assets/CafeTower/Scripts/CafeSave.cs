@@ -27,6 +27,8 @@ namespace CafeTowerDefense
         public float TotalTime;
         /// <summary>칸 종류 W*H (x*H + y)</summary>
         public int[] Cells;
+        /// <summary>적이 체크포인트를 지나는 순서 (Cafe.Waypoints 인덱스). 없으면 불러올 때 새로 섞음.</summary>
+        public int[] Route;
         public List<TowerSave> Towers = new List<TowerSave>();
     }
 

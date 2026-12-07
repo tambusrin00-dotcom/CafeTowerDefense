@@ -262,7 +262,17 @@ namespace CafeTowerDefense
             new Cell(0, 18), new Cell(2, 9), new Cell(16, 9), new Cell(16, 16), new Cell(9, 16), new Cell(9, 2), new Cell(18, 0),
         };
 
-        static readonly Cell[] Dirs = { new Cell(0, -1), new Cell(1, 0), new Cell(0, 1), new Cell(-1, 0) };
+        /// <summary>순서를 섞는 체크포인트 (Waypoints 인덱스 1~4). 5번은 항상 마지막 체크포인트.</summary>
+        const int ShuffleFirst = 1, ShuffleLast = 4;
+
+        /// <summary>이번 판에 적이 지나는 순서 (Waypoints 인덱스). 입구·5번·진열대는 고정, 1~4번은 판마다 랜덤.</summary>
+        readonly int[] routeOrder = { 0, 1, 2, 3, 4, 5, 6 };
+        readonly Cell[] route = (Cell[])Waypoints.Clone();
+
+        /// <summary>Waypoints[i]를 몇 번째 체크포인트로 지나는지 (입구 0, 진열대 Waypoints.Length-1)</summary>
+        public int RouteRank(int waypointIndex) => Array.IndexOf(routeOrder, waypointIndex);
+
+        static readonly Cell[] Dirs ={ new Cell(0, -1), new Cell(1, 0), new Cell(0, 1), new Cell(-1, 0) };
 
         readonly System.Random rng;
         readonly CellType[,] cells = new CellType[W, H];
@@ -275,7 +285,7 @@ namespace CafeTowerDefense
 
         public List<Cell> GroundPath { get; private set; } = new List<Cell>();
         List<Vector2> groundPos = new List<Vector2>();
-        readonly List<Vector2> airPos = new List<Vector2>();
+        List<Vector2> airPos = new List<Vector2>();
 
         /// <summary>보드 구조/상태가 바뀔 때마다 증가 (화면 갱신용)</summary>
         public int Version { get; private set; }
@@ -338,7 +348,6 @@ namespace CafeTowerDefense
         public Cafe(System.Random rng = null)
         {
             this.rng = rng ?? new System.Random();
-            foreach (var wp in Waypoints) airPos.Add(new Vector2(wp.X, wp.Y));
             CurrentWave = WaveInfoFor(1);
             NewGame();
         }
@@ -442,7 +451,7 @@ namespace CafeTowerDefense
             Selected = null;
             MovingFrom = null;
             State = GameState.BuildPlace;
-            RecalcPath();
+            ShuffleRoute();
             ShowMessage(L.T("빈 칸을 눌러 음료 5잔을 놓으세요", "Tap empty tiles to place 5 drinks", "点击空格放置5杯饮品", "空きマスをタップしてドリンクを5杯置いてください"));
         }
 
@@ -468,6 +477,7 @@ namespace CafeTowerDefense
                 BossStageTime = BossStageTime,
                 TotalTime = TotalTime,
                 Cells = new int[W * H],
+                Route = (int[])routeOrder.Clone(),
             };
             for (int x = 0; x < W; x++)
             for (int y = 0; y < H; y++)
@@ -546,7 +556,7 @@ namespace CafeTowerDefense
             RoundDrinks.AddRange(round.Values);
 
             CurrentWave = WaveInfoFor(Wave);
-            RecalcPath();
+            if (!SetRoute(d.Route)) ShuffleRoute(); // 예전 저장에는 경로 순서가 없음
             if (st == GameState.Wave)
             {
                 StartWave();
@@ -603,9 +613,9 @@ namespace CafeTowerDefense
         public List<Cell> ComputeFullPath()
         {
             var full = new List<Cell>();
-            for (int i = 0; i < Waypoints.Length - 1; i++)
+            for (int i = 0; i < route.Length - 1; i++)
             {
-                var seg = FindPath(Waypoints[i], Waypoints[i + 1]);
+                var seg = FindPath(route[i], route[i + 1]);
                 if (seg == null) return null;
                 if (i > 0) seg.RemoveAt(0);
                 full.AddRange(seg);
@@ -629,6 +639,48 @@ namespace CafeTowerDefense
             foreach (var c in GroundPath) pos.Add(new Vector2(c.X, c.Y));
             groundPos = pos; // 이미 이동 중인 적은 기존 경로 리스트를 계속 사용
             Touch();
+        }
+
+        /// <summary>1~4번 체크포인트를 지나는 순서를 랜덤으로 정하고 길을 다시 계산.
+        /// (체크포인트끼리 모두 이어져 있으면 어떤 순서든 길이 있으므로 막힐 일은 없음)</summary>
+        void ShuffleRoute()
+        {
+            for (int i = ShuffleLast; i > ShuffleFirst; i--)
+            {
+                int j = rng.Next(ShuffleFirst, i + 1);
+                (routeOrder[i], routeOrder[j]) = (routeOrder[j], routeOrder[i]);
+            }
+            ApplyRoute();
+        }
+
+        /// <summary>저장된 순서로 경로를 맞춤. 올바른 순서가 아니면 false.</summary>
+        bool SetRoute(int[] order)
+        {
+            if (order == null || order.Length != Waypoints.Length) return false;
+            var seen = new bool[Waypoints.Length];
+            for (int i = 0; i < order.Length; i++)
+            {
+                int v = order[i];
+                if (v < 0 || v >= order.Length || seen[v]) return false;
+                bool fixedSlot = i < ShuffleFirst || i > ShuffleLast;
+                if (fixedSlot ? v != i : v < ShuffleFirst || v > ShuffleLast) return false;
+                seen[v] = true;
+            }
+            Array.Copy(order, routeOrder, order.Length);
+            ApplyRoute();
+            return true;
+        }
+
+        void ApplyRoute()
+        {
+            var air = new List<Vector2>(route.Length);
+            for (int i = 0; i < route.Length; i++)
+            {
+                route[i] = Waypoints[routeOrder[i]];
+                air.Add(new Vector2(route[i].X, route[i].Y));
+            }
+            airPos = air; // 날고 있는 적은 기존 경로를 계속 사용
+            RecalcPath();
         }
 
         // ------------------------------------------------------------------ 입력

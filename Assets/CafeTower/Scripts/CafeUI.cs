@@ -1270,6 +1270,12 @@ namespace CafeTowerDefense
             for (int i = 0; i < wps.Length; i++)
             {
                 var t = wpLabels[i];
+                if (i > 0 && i < wps.Length - 1)
+                {
+                    // 체크포인트 번호 = 이번 판에 지나는 순서
+                    string num = G.RouteRank(i).ToString();
+                    if (t.text != num) t.text = num;
+                }
                 var p = cam.WorldToScreenPoint(CafeView.World(wps[i].X, wps[i].Y, 0.08f));
                 p.z = 0f;
                 t.rectTransform.position = p;
