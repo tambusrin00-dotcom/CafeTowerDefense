@@ -313,8 +313,8 @@ namespace CafeTowerDefense
 
         /// <summary>이번 판에서 음료 배치를 패스한 횟수</summary>
         public int PassCount { get; private set; }
-        /// <summary>패스 1회마다 모든 음료 공격력 +1% (합연산)</summary>
-        public const float PassDamageBonus = 0.01f;
+        /// <summary>패스 1회마다 모든 음료 공격력 +10% (합연산)</summary>
+        public const float PassDamageBonus = 0.1f;
         public float DamageMult => 1f + PassDamageBonus * PassCount;
         public float DamageBonusPercent => PassDamageBonus * PassCount * 100f;
 
@@ -1097,7 +1097,7 @@ namespace CafeTowerDefense
             }
         }
 
-        /// <summary>이번 라운드 음료 5잔을 놓지 않는 대신 모든 음료 공격력을 영구히 1% 올리고 웨이브 시작</summary>
+        /// <summary>이번 라운드 음료 5잔을 놓지 않는 대신 모든 음료 공격력을 영구히 10% 올리고 웨이브 시작</summary>
         public void PassRound()
         {
             if (!CanPassRound) return;

@@ -287,7 +287,7 @@ namespace CafeTowerDefense
             StatusLine(box, Ui.Coin, Theme.Gold, () => $"{G.Coins:N0}");
 
             Ui.Divider(col);
-            Ui.Button(col, L.T("패스", "Pass", "跳过", "パス") + "\n+1%", Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 17, 62);
+            Ui.Button(col, L.T("패스", "Pass", "跳过", "パス") + "\n+10%", Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 17, 62);
             // 바리스타 레벨업: 좁은 열에 맞게 두 줄(이름 / 비용)로 표시
             var lv = Ui.Button(col, "", Theme.BtnGold, () => G.UpgradeBarista(),
                 () => G.BaristaLevel < MenuDB.MaxBaristaLevel && G.Coins >= MenuDB.BaristaLevelCost(G.BaristaLevel) && !G.IsOver,
@@ -707,7 +707,7 @@ namespace CafeTowerDefense
                     var cnt = Ui.Txt(dots, $"{G.RoundDrinks.Count} / {Cafe.DrinksPerRound}", 19, Theme.Text, true);
                     cnt.horizontalOverflow = HorizontalWrapMode.Overflow;
                     if (G.CanPassRound)
-                        Ui.Button(card, L.T("배치 패스  ·  모든 음료 공격력 +1%", "Pass Round  ·  All drinks' attack +1%", "跳过放置  ·  所有饮品攻击力 +1%", "配置パス  ·  全ドリンク攻撃力 +1%"), Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 20, 54);
+                        Ui.Button(card, L.T("배치 패스  ·  모든 음료 공격력 +10%", "Pass Round  ·  All drinks' attack +10%", "跳过放置  ·  所有饮品攻击力 +10%", "配置パス  ·  全ドリンク攻撃力 +10%"), Theme.BtnTeal, () => G.PassRound(), () => G.CanPassRound, 20, 54);
                     if (G.PassCount > 0)
                         Ui.Txt(card, L.T($"패스 {G.PassCount}회  ·  모든 음료 공격력 +{G.DamageBonusPercent:0.##}%", $"Passed {G.PassCount}x  ·  All drinks' attack +{G.DamageBonusPercent:0.##}%",
                             $"已跳过{G.PassCount}次  ·  所有饮品攻击力 +{G.DamageBonusPercent:0.##}%", $"パス {G.PassCount}回  ·  全ドリンク攻撃力 +{G.DamageBonusPercent:0.##}%"), 16, Theme.Gold);
