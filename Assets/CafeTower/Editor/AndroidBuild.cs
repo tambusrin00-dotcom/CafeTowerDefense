@@ -23,8 +23,8 @@ namespace CafeTowerDefense.EditorTools
         const string ProductName = "카페 타워 디펜스";
         const string CompanyName = "tambusrin";
         /// <summary>스토어에 올릴 때마다 Version 과 VersionCode 를 올려야 함 (VersionCode는 정수, 항상 증가)</summary>
-        const string Version = "1.0.12";
-        const int VersionCode = 12;
+        const string Version = "1.0.13";
+        const int VersionCode = 13;
 
         const string IconPath = "Assets/CafeTower/Icons/AppIcon.png";
         const string IconBackgroundPath = "Assets/CafeTower/Icons/AppIconBackground.png";

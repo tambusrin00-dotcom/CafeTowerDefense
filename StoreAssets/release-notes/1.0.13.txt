@@ -1,0 +1,16 @@
+<ko-KR>
+• 적이 지나가는 1~4번 체크포인트 순서가 판마다 무작위로 바뀌어요
+• 배치 패스 보상 상향: 패스할 때마다 모든 음료 공격력 +1% → +10%
+</ko-KR>
+<en-US>
+• The order of checkpoints 1–4 that pests walk through is now shuffled every game
+• Pass Round reward buffed: each pass now gives all drinks +10% attack (was +1%)
+</en-US>
+<zh-CN>
+• 害虫经过的1~4号检查点顺序每局随机变化
+• 跳过放置奖励提升：每次跳过所有饮品攻击力 +1% → +10%
+</zh-CN>
+<ja-JP>
+• 害虫が通るチェックポイント1〜4の順番が毎回ランダムに変わります
+• 配置パスの報酬を強化：パスするたびに全ドリンク攻撃力 +1% → +10%
+</ja-JP>
