@@ -1,0 +1,20 @@
+<ko-KR>
+• 패널 정리: 배속 버튼을 누르면 1x / 3x / 6x 중에서 고를 수 있어요
+• 정지를 누르면 재개·랭킹·새 영업·설정 메뉴가 열려요
+• 일부 기기에서 패널 뒤쪽이 반짝거리던 문제 수정
+</ko-KR>
+<en-US>
+• Tidier panel: tap the speed button to choose 1x / 3x / 6x
+• Pause now opens a menu with Resume, Ranking, New Game and Options
+• Fixed flickering behind the panel on some devices
+</en-US>
+<zh-CN>
+• 面板整理：点击倍速按钮即可选择 1x / 3x / 6x
+• 点击暂停会打开菜单：继续、排行、重新营业、设置
+• 修复部分设备上面板后方闪烁的问题
+</zh-CN>
+<ja-JP>
+• パネルを整理：倍速ボタンをタップすると 1x / 3x / 6x を選べます
+• 停止を押すと、再開・ランキング・新規営業・オプションのメニューが開きます
+• 一部の端末でパネルの後ろがちらつく問題を修正
+</ja-JP>

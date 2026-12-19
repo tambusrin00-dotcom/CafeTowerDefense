@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CafeTowerDefense
 {
-    /// <summary>톱니바퀴 버튼으로 여는 옵션 창: 소리(배경 음악 켬/끔·음량)와 언어. 열려 있는 동안 게임은 멈춤.</summary>
+    /// <summary>시작 화면의 톱니바퀴나 일시정지 팝업에서 여는 설정(옵션) 창: 소리(배경 음악 켬/끔·음량)와 언어. 열려 있는 동안 게임은 멈춤.</summary>
     public partial class CafeUI
     {
         GameObject optionsRoot;
@@ -13,7 +13,7 @@ namespace CafeTowerDefense
 
         public bool ShowOptions => optionsRoot != null && optionsRoot.activeSelf;
 
-        static string OptionsText => L.T("옵션", "Options", "设置", "オプション");
+        static string OptionsText => L.T("설정", "Options", "设置", "オプション");
 
         void BuildOptions(Transform canvasRoot)
         {

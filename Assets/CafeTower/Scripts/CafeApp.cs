@@ -29,8 +29,10 @@ namespace CafeTowerDefense
         /// <summary>게임 배속. 0 = 일시정지</summary>
         public int Speed { get; private set; } = 1;
         int resumeSpeed = 1;
+        /// <summary>선택된 배속 (정지 중이면 재개할 때의 배속)</summary>
+        public int PlaySpeed => Speed == 0 ? resumeSpeed : Speed;
 
-        /// <summary>배속 버튼과 숫자키 1~3에 대응하는 배속</summary>
+        /// <summary>배속 선택 메뉴와 숫자키 1~3에 대응하는 배속</summary>
         public static readonly int[] SpeedLevels = { 1, 3, 6 };
 
         public RunRecords Records { get; private set; }
@@ -104,7 +106,10 @@ namespace CafeTowerDefense
             Speed = s;
         }
 
+        /// <summary>정지하면 일시정지 팝업이 함께 열림 (CafeUI.ShowPause)</summary>
         public void TogglePause() => SetSpeed(Speed == 0 ? resumeSpeed : 0);
+
+        public void Resume() => SetSpeed(PlaySpeed);
 
         public void ClearLastRank() => LastRank = 0;
 
@@ -452,10 +457,33 @@ namespace CafeTowerDefense
                 return;
             }
             var kb = Keyboard.current;
+            if (ui.ShowPause)
+            {
+                // 정지 직전에 누르고 있던 손가락·마우스가 재개 후 게임판 탭으로 이어지지 않게
+                hoverCell = null;
+                mouseDown = false;
+                touchOverUI = true;
+                if (kb == null) return;
+                bool esc = kb.escapeKey.wasPressedThisFrame;
+                if (ui.ShowRanking)
+                {
+                    if (esc) ui.ShowRanking = false;
+                }
+                else if (esc || kb.spaceKey.wasPressedThisFrame) Resume();
+                return;
+            }
             if (kb != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame) Deselect();
-                if (kb.spaceKey.wasPressedThisFrame && !Cafe.IsOver) TogglePause();
+                if (kb.escapeKey.wasPressedThisFrame)
+                {
+                    if (ui.ShowSpeedMenu) ui.CloseSpeedMenu();
+                    else Deselect();
+                }
+                if (kb.spaceKey.wasPressedThisFrame && !Cafe.IsOver)
+                {
+                    ui.CloseSpeedMenu();
+                    TogglePause();
+                }
                 if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) SetSpeed(SpeedLevels[0]);
                 if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) SetSpeed(SpeedLevels[1]);
                 if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) SetSpeed(SpeedLevels[2]);
@@ -490,7 +518,7 @@ namespace CafeTowerDefense
 
             if (m.rightButton.wasPressedThisFrame) Deselect();
 
-            if (!overUI && !ui.ShowRecipes && !ui.ShowRanking)
+            if (!overUI && !ui.ShowRecipes)
             {
                 float wheel = m.scroll.ReadValue().y;
                 if (wheel != 0f)
@@ -594,7 +622,6 @@ namespace CafeTowerDefense
         void Deselect()
         {
             ui.ShowRecipes = false;
-            ui.ShowRanking = false;
             Cafe.CancelMove();
             Cafe.Selected = null;
         }

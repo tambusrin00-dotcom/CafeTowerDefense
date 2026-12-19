@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CafeTowerDefense
 {
-    /// <summary>게임 중에 여는 랭킹 창: 명예의 전당 TOP 10 + 지금 판의 예상 순위</summary>
+    /// <summary>일시정지 팝업에서 여는 랭킹 창: 명예의 전당 TOP 10 + 지금 판의 예상 순위</summary>
     public partial class CafeUI
     {
         public bool ShowRanking;
@@ -13,9 +13,9 @@ namespace CafeTowerDefense
         ScrollRect rankScroll;
         float rankAge, rankRefreshAt;
 
-        void BuildRanking(Transform area)
+        void BuildRanking(Transform canvasRoot)
         {
-            var root = Ui.RT("Ranking", area);
+            var root = Ui.RT("Ranking", canvasRoot);
             Ui.Stretch(root);
             rankGroup = root.gameObject.AddComponent<CanvasGroup>();
 
@@ -28,7 +28,7 @@ namespace CafeTowerDefense
 
             var card = Ui.Img(root, Theme.Panel, Ui.Round, "Window");
             rankCard = card.rectTransform;
-            Ui.Stretch(rankCard, 28, 28, 28, 28);
+            Ui.Stretch(rankCard, PanelWidth / 2f, 28, PanelWidth / 2f, 28);
             Ui.V(card.gameObject, Ui.Pad(28, 28, 22, 20), 10);
             var edge = card.gameObject.AddComponent<Outline>();
             edge.effectColor = Theme.Alpha(Theme.Gold, 0.3f);

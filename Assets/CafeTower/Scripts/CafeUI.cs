@@ -23,15 +23,20 @@ namespace CafeTowerDefense
         float panelT = 1f; // 1 = 패널, 0 = 간략 버튼 열 (애니메이션 중간값 포함)
         RectTransform panelGroup, compactRT, boardArea;
         CanvasGroup panelCG, compactCG;
+        RectTransform panelBackdrop;
 
         /// <summary>게임판 오른쪽을 가리는 UI 폭(화면 픽셀). 카메라 영역 계산용.</summary>
         public float RightInsetPx => RightInsetUnits * ScaleFactor;
         float RightInsetUnits => Mathf.Lerp(CompactWidth, PanelWidth, Mathf.SmoothStep(0f, 1f, panelT));
 
-        public void TogglePanel() => PanelVisible = !PanelVisible;
+        public void TogglePanel()
+        {
+            CloseSpeedMenu(); // 기준이 되는 버튼이 옮겨 가므로
+            PanelVisible = !PanelVisible;
+        }
 
         /// <summary>패널과 간략 버튼 열이 함께 쓰는 행동 목록</summary>
-        enum Act { Pause, Speed1, Speed2, Speed3, Recipes, ZoomIn, ZoomFit, ZoomOut, NewGame, Options, Ranking, TogglePanel }
+        enum Act { Pause, Speed, Recipes, ZoomIn, ZoomFit, ZoomOut, TogglePanel }
 
         readonly CafeApp app;
         Cafe G => app.Cafe;
@@ -64,8 +69,6 @@ namespace CafeTowerDefense
         float bannerAge = 99f;
         GameState lastState;
 
-        GameObject pausePill;
-
         RawImage vignette;
         float vignetteT;
 
@@ -82,7 +85,6 @@ namespace CafeTowerDefense
         float recipeAge;
 
         Text[] wpLabels;
-        float newGameArmedUntil;
 
         class Floater
         {
@@ -141,6 +143,15 @@ namespace CafeTowerDefense
             fxCanvas = NewCanvas(parent, "BoardFx", 0, false);
             var ct = fxCanvas.transform;
 
+            // 카메라는 패널 왼쪽만 그리므로(cam.rect) 패널 뒤는 아무도 지우지 않음. 모바일 GPU에서는 그 자리에
+            // 이전 화면 찌꺼기가 남아 반짝거리므로, 매 프레임 불투명한 배경색으로 덮음 (가장 뒤에 그려지도록 맨 먼저 만듦)
+            var back = Ui.Img(ct, Theme.Alpha(Theme.Bg, 1f), null, "PanelBackdrop");
+            back.raycastTarget = false;
+            panelBackdrop = back.rectTransform;
+            panelBackdrop.anchorMin = new Vector2(1, 0);
+            panelBackdrop.anchorMax = new Vector2(1, 1);
+            panelBackdrop.pivot = new Vector2(1, 0.5f);
+
             var wps = Cafe.Waypoints;
             wpLabels = new Text[wps.Length];
             for (int i = 0; i < wps.Length; i++)
@@ -174,10 +185,11 @@ namespace CafeTowerDefense
             Ui.Stretch(boardArea, 0, 0, PanelWidth, 0);
             BuildToast(boardArea);
             BuildBanner(boardArea);
-            BuildPausePill(boardArea);
             BuildGameOver(boardArea);
             BuildRecipes(boardArea);
-            BuildRanking(boardArea);
+            BuildSpeedMenu(ct);
+            BuildPause(ct);
+            BuildRanking(ct); // 일시정지 팝업 위에 열림
             BuildTitle(ct);
             BuildOptions(ct);
             BuildConfirm(ct);
@@ -240,16 +252,9 @@ namespace CafeTowerDefense
                 ? L.T("바리스타 레벨업", "Barista Level Up", "咖啡师升级", "バリスタ レベルアップ") + "  ·  " + CoinText(MenuDB.BaristaLevelCost(G.BaristaLevel))
                 : L.T("바리스타 최고 레벨", "Barista Max Level", "咖啡师已满级", "バリスタ 最高レベル");
 
-            // 정지·배속: 글자(21)가 들어가는 높이
-            var speedRow = Ui.Row(panel, 8, 52, true);
-            foreach (var a in new[] { Act.Pause, Act.Speed1, Act.Speed2, Act.Speed3 }) ActButton(speedRow, a, false, 52, 21).KeepFontSize();
-
-            // 레시피·새 영업: 글자(22)가 들어가는 높이
+            // 정지·배속·레시피: 글자(22)가 들어가는 높이. 랭킹·새 영업·설정은 정지 팝업 안에 있음
             var row2 = Ui.Row(panel, 8, 54, true);
-            ActButton(row2, Act.Recipes, false, 54, 22).KeepFontSize();
-            ActButton(row2, Act.Ranking, false, 54, 22).KeepFontSize();
-            ActButton(row2, Act.NewGame, false, 54, 22).KeepFontSize();
-            ActButton(row2, Act.Options, false, 54, 22);
+            foreach (var a in new[] { Act.Pause, Act.Speed, Act.Recipes }) ActButton(row2, a, false, 54, 22).KeepFontSize();
 
             // 축소·전체 보기·확대: 글자(19)가 들어가는 높이
             var row3 = Ui.Row(panel, 8, 50, true);
@@ -295,14 +300,11 @@ namespace CafeTowerDefense
             lv.DynLabel = () => G.BaristaLevel < MenuDB.MaxBaristaLevel
                 ? L.T("레벨업", "Level Up", "升级", "レベルUP") + "\n" + CoinText(MenuDB.BaristaLevelCost(G.BaristaLevel))
                 : L.T("최고\n레벨", "Max\nLevel", "已\n满级", "最高\nレベル");
-            foreach (var a in new[] { Act.Pause, Act.Speed1, Act.Speed2, Act.Speed3 }) ActButton(col, a, true, 46, 19);
+            foreach (var a in new[] { Act.Pause, Act.Speed }) ActButton(col, a, true, 52, 19);
             Ui.Divider(col);
             foreach (var a in new[] { Act.ZoomIn, Act.ZoomFit, Act.ZoomOut }) ActButton(col, a, true, 46, 19);
             Ui.Divider(col);
             ActButton(col, Act.Recipes, true, 46, 18);
-            ActButton(col, Act.Ranking, true, 46, 18);
-            ActButton(col, Act.NewGame, true, 46, 17);
-            ActButton(col, Act.Options, true, 46, 17);
         }
 
         void StatusLine(Transform parent, Sprite icon, Color color, System.Func<string> value)
@@ -313,8 +315,6 @@ namespace CafeTowerDefense
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiTicker.Attach(t, () => t.text = value());
         }
-
-        bool NewGameArmed => Time.unscaledTime < newGameArmedUntil;
 
         // ------------------------------------------------------------------ 자주 쓰는 문구
 
@@ -340,23 +340,24 @@ namespace CafeTowerDefense
             switch (a)
             {
                 case Act.Pause:
-                case Act.Speed1:
-                case Act.Speed2:
-                case Act.Speed3:
+                    b = Ui.Button(parent, L.T("정지", "Pause", "暂停", "停止"), Theme.BtnNeutral, app.TogglePause, null, font, height);
+                    break;
+                case Act.Speed:
                 {
-                    int sp = a == Act.Pause ? 0 : CafeApp.SpeedLevels[a - Act.Speed1];
-                    b = Ui.Button(parent, sp == 0 ? L.T("정지", "Pause", "暂停", "停止") : $"{sp}x", Theme.BtnNeutral, () => app.SetSpeed(sp), null, font, height);
-                    b.DynColor = () => app.Speed == sp ? (sp == 0 ? Theme.BtnRed : Theme.BtnBlue) : Theme.BtnNeutral;
+                    // 지금 배속을 보여 주고, 누르면 배속 선택 메뉴를 엶
+                    string speed = L.T("배속", "Speed", "倍速", "倍速");
+                    RectTransform rt = null;
+                    b = Ui.Button(parent, "", Theme.BtnBlue, () => OpenSpeedMenu(rt, compact), null, font, height);
+                    rt = (RectTransform)b.transform;
+                    b.DynLabel = compact
+                        ? (System.Func<string>)(() => $"{app.PlaySpeed}x")
+                        : () => $"{speed} {app.PlaySpeed}x";
                     break;
                 }
                 case Act.Recipes:
                 {
                     string recipes = L.T("레시피", "Recipes", "配方", "レシピ");
-                    b = Ui.Button(parent, recipes, Theme.BtnPurple, () =>
-                    {
-                        ShowRecipes = !ShowRecipes;
-                        if (ShowRecipes) ShowRanking = false;
-                    }, null, font, height);
+                    b = Ui.Button(parent, recipes, Theme.BtnPurple, () => ShowRecipes = !ShowRecipes, null, font, height);
                     string close = CloseText, closeLong = L.T("레시피 닫기", "Close", "关闭配方", "レシピを閉じる");
                     string open = L.T("레시피 보기", "Recipes", "查看配方", "レシピを見る");
                     b.DynLabel = compact
@@ -372,40 +373,6 @@ namespace CafeTowerDefense
                     break;
                 case Act.ZoomOut:
                     b = Ui.Button(parent, compact ? "-" : L.T("- 축소", "- Zoom", "- 缩小", "- 縮小"), Theme.BtnNeutral, app.ZoomOut, () => app.CanZoomOut, font, height);
-                    break;
-                case Act.NewGame:
-                {
-                    string newGame = L.T("새 영업", "New Game", "重新营业", "新規営業");
-                    string again = L.T("한 번 더", "Again", "再按一次", "もう一度");
-                    string againLong = L.T("한 번 더 누르면 시작", "Tap again to start", "再按一次开始", "もう一度押すと開始");
-                    b = Ui.Button(parent, newGame, Theme.BtnNeutral, () =>
-                    {
-                        if (NewGameArmed)
-                        {
-                            newGameArmedUntil = 0f;
-                            StartNewGame();
-                        }
-                        else newGameArmedUntil = Time.unscaledTime + 3f;
-                    }, null, font, height);
-                    b.DynLabel = compact
-                        ? (System.Func<string>)(() => NewGameArmed ? again : newGame)
-                        : () => NewGameArmed ? againLong : newGame;
-                    b.DynColor = () => NewGameArmed ? Theme.BtnRed : Theme.BtnNeutral;
-                    break;
-                }
-                case Act.Ranking:
-                {
-                    string ranking = L.T("랭킹", "Ranking", "排行", "ランキング"), close = CloseText;
-                    b = Ui.Button(parent, ranking, Theme.BtnGold, () =>
-                    {
-                        ShowRanking = !ShowRanking;
-                        if (ShowRanking) ShowRecipes = false;
-                    }, null, font, height);
-                    b.DynLabel = () => ShowRanking ? close : ranking;
-                    break;
-                }
-                case Act.Options:
-                    b = GearButton(parent, height, height * 0.62f);
                     break;
                 default: // TogglePanel
                     b = Ui.Button(parent, compact ? L.T("◀ 패널", "◀ Panel", "◀ 面板", "◀ パネル") : "▶", Theme.BtnTeal, TogglePanel, null, font, height);
@@ -438,6 +405,8 @@ namespace CafeTowerDefense
             ShowRecipes = false;
             ShowRanking = false;
             CloseConfirm();
+            CloseSpeedMenu();
+            app.Resume();
             bodySig = null;
             lastGold = G.Coins;
             lastLives = G.Desserts;
@@ -839,19 +808,6 @@ namespace CafeTowerDefense
             bannerGroup.alpha = 0f;
         }
 
-        void BuildPausePill(Transform area)
-        {
-            var t = Ui.Tag(area, L.T("일시정지  ·  Space로 재개", "Paused  ·  Space to resume", "已暂停  ·  按 Space 继续", "一時停止中  ·  Spaceで再開"), Theme.BtnRed, Color.white, 20);
-            var rt = (RectTransform)t.transform.parent;
-            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
-            rt.pivot = new Vector2(0, 1);
-            rt.anchoredPosition = new Vector2(24, -24);
-            var fit = rt.gameObject.AddComponent<ContentSizeFitter>();
-            fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            pausePill = rt.gameObject;
-            pausePill.SetActive(false);
-        }
-
         void BuildGameOver(Transform area)
         {
             var dim = Ui.Img(area, new Color(0f, 0f, 0f, 0.65f), null, "GameOver");
@@ -1076,10 +1032,9 @@ namespace CafeTowerDefense
 
             UpdateBanner(dt);
             UpdateToast(dt);
-            bool paused = app.Speed == 0 && !G.IsOver;
-            if (pausePill.activeSelf != paused) pausePill.SetActive(paused);
             UpdateGameOver(dt);
             UpdateRecipes(dt);
+            UpdatePause(dt);
             UpdateRanking(dt);
             UpdateOptions(dt);
             UpdateConfirm(dt);
@@ -1093,6 +1048,9 @@ namespace CafeTowerDefense
         /// <summary>패널 ↔ 간략 버튼 열 전환 애니메이션. 게임판 영역(boardArea)도 함께 넓어지거나 좁아짐.</summary>
         void UpdatePanelSlide(float dt)
         {
+            // 이번 프레임의 카메라 영역은 panelT가 바뀌기 전 값으로 정해졌으므로 먼저 맞춤 (+2: 반올림으로 생기는 틈 방지)
+            panelBackdrop.sizeDelta = new Vector2(RightInsetUnits + 2f, 0f);
+
             panelT = Mathf.MoveTowards(panelT, PanelVisible ? 1f : 0f, dt / 0.22f);
             float e = Mathf.SmoothStep(0f, 1f, panelT);
 
